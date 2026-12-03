@@ -1,40 +1,16 @@
 {
-  "release": "BADMINWOY v26.52.4",
-  "build_signature": "26.52.4_SUPABASE_READONLY_ADAPTER-01",
-  "source_baseline": "BADMINWOY v26.52.3 COMMUNITY & NAVIGATION REFINEMENT + verified Supabase 57-table schema foundation.",
-  "scope": "Phase 1 read-only Supabase backend connectivity adapter, integrated into Admin System Diagnostics. Google Sheets remains the only active application data source.",
+  "release": "BADMINWOY v26.52.5",
+  "build_signature": "26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01",
+  "source_baseline": "BADMINWOY v26.52.4 SUPABASE READ-ONLY BACKEND ADAPTER",
+  "scope": "Fix System Diagnostics response serialization and frontend contract handling. Supabase remains read-only connectivity check; Google Sheets remains production data source.",
+  "root_cause": "SystemErrors.DateTime is stored as a JavaScript Date and prior diagnostics code returned raw Date values in recentErrorRows, which are unsafe for google.script.run RPC transport.",
   "changes": [
-    "Adds a server-only Supabase configuration reader using SUPABASE_URL and SUPABASE_SECRET_KEY from Apps Script Script Properties.",
-    "Restricts configured project URLs to HTTPS Supabase project hosts and rejects publishable/anon keys; supports sb_secret_ keys and legacy service_role JWTs only.",
-    "Adds a read-only GET helper; this release intentionally has no Supabase POST, PATCH or DELETE method.",
-    "Adds an Admin-gated, read-only zero-row probe against public.members with a 20-second timeout, requesting zero member rows.",
-    "Returns only safe connection status and HTTP status metadata; never returns or logs the configured key.",
-    "Keeps all existing production reads and writes on Google Sheets; no schema migration, data copy, authentication replacement or business workflow routing is introduced."
-  ],
-  "checks": {
-    "Code.gs_syntax": "PASS (Node.js 22 syntax parser)",
-    "client.html_syntax": "PASS (Node.js 22 syntax parser)",
-    "styles.html_syntax": "PASS (unchanged from v26.52.3)",
-    "backend_frontend_version_pairing": "PASS (26.52.4 / 26.52.4_SUPABASE_READONLY_ADAPTER-01)",
-    "supabase_server_key_validation": "PASS (sb_secret_ and legacy service_role only; anon/publishable rejected in isolated tests)",
-    "read_only_zero_row_probe": "PASS (mock test confirms fixed GET /rest/v1/members?select=id&limit=0 and 20-second timeout)",
-    "diagnostic_status_mapping": "PASS (PASS/WARNING/FAIL/SKIPPED through existing per-check contract)",
-    "google_sheets_write_paths": "UNCHANGED (no existing production API rerouted)",
-    "sha256_manifest": "PASS (verified after manifest generation)",
-    "release_zip_integrity": "PASS (repository and Apps Script deployment archives tested after creation)",
-    "supabase_adapter_mock_cases": "PASS (16/16 isolated tests)",
-    "backend_function_declarations": "PASS (542 declarations, no duplicates)",
-    "backend_api_functions": "PASS (200 declared API functions)",
-    "frontend_literal_api_pairing": "PASS (146 direct literal RPC names found by this scan; all match backend API declarations)",
-    "static_index_ids": "PASS (135 unique IDs; no duplicates)",
-    "schema_preservation": "PASS (57 table definitions, 57 RLS enables, 57 service_role grants; schema and migration byte-identical)"
-  },
-  "not_tested": [
-    "Live Supabase HTTP request from the user's deployed Apps Script project; the deployment and its Script Properties are not accessible from this environment.",
-    "Live Supabase credentials, project status, Data API exposure, or remote permissions.",
-    "Any INSERT, UPDATE or DELETE against Supabase; deliberately not implemented in this phase.",
-    "Production data migration or reconciliation; no Sheets data was read or copied by the build process.",
-    "Full end-to-end browser and mobile regression in the user's deployed web app."
+    "Normalizes SystemErrors recent DateTime values to ISO 8601 strings.",
+    "Adds a Diagnostics-only recursive RPC sanitizer for Date, undefined, functions, non-finite numbers and circular references.",
+    "Validates server response envelope and sanitizes both normal and fallback health reports.",
+    "Adds frontend normalization for canonical, direct legacy and JSON-string health payload forms.",
+    "Improves contract mismatch error details without exposing secrets.",
+    "Adds 11 Node.js regression assertions for the Diagnostics payload contract."
   ],
   "safety_boundaries": {
     "primary_data_source": "Google Sheets",
@@ -42,37 +18,27 @@
     "probe": "GET /rest/v1/members?select=id&limit=0",
     "rows_requested": 0,
     "writes_to_supabase": false,
-    "writes_to_google_sheets_by_new_adapter": false,
-    "secret_key_exposed_to_client": false,
-    "migration_performed": false
+    "production_data_migration": false,
+    "business_logic_changes": false,
+    "financial_or_attendance_changes": false
   },
-  "files_modified": [
-    "Code.gs",
-    "client.html",
-    "index.html",
-    "BUILD_REPORT.json",
-    "CHANGELOG.md",
-    "README.md",
-    "README.txt",
-    "DEPLOYMENT.md",
-    "SECURITY.md",
-    "QA_REPORT.md",
-    "ROLLBACK.md",
-    "DATABASE_SETUP.md"
-  ],
-  "files_added": [
-    "SUPABASE_INTEGRATION.md"
-  ],
-  "metrics": {
-    "backend_function_declarations": 542,
-    "backend_api_functions": 200,
-    "frontend_direct_literal_rpc_names": 146,
+  "tests": {
+    "diagnostics_serialization_regression": "PASS (11 assertions)",
+    "Code.gs_syntax": "PASS (Node.js syntax parser)",
+    "client.html_syntax": "PASS (Node.js syntax parser)",
+    "styles.html_syntax": "PASS (Node.js syntax parser; unchanged)",
+    "version_pairing": "PASS",
+    "duplicate_function_declarations": "PASS (539 declarations; none duplicated)",
+    "backend_api_declarations": 200,
+    "frontend_literal_rpc_names": 166,
+    "unmatched_frontend_rpc_names": [],
     "static_index_ids": 135,
-    "schema_tables": 57,
-    "schema_rls_enable_statements": 57,
-    "schema_service_role_grants": 57,
-    "supabase_adapter_mock_cases": 16
+    "duplicate_static_index_ids": [],
+    "live_apps_script_diagnostics": "NOT TESTED",
+    "live_supabase_connectivity": "NOT TESTED",
+    "browser_and_mobile_e2e": "NOT TESTED"
   },
+  "database_schema": "Unchanged from v26.52.4; 57 table definitions remain intact.",
   "files": [
     ".gitattributes",
     ".gitignore",
@@ -94,6 +60,7 @@
     "database/verify_schema.sql",
     "index.html",
     "styles.html",
-    "supabase/migrations/20261203173700_initial_badminwoy_schema.sql"
+    "supabase/migrations/20261203173700_initial_badminwoy_schema.sql",
+    "tests/test_diagnostics_serialization.js"
   ]
 }

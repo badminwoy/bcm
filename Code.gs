@@ -1,5 +1,5 @@
 /**
- * BADMINWOY v26.52.4 — SUPABASE READ-ONLY BACKEND ADAPTER
+ * BADMINWOY v26.52.5 — SUPABASE READ-ONLY BACKEND ADAPTER
  * Google Apps Script backend — Spreadsheet-backed
  *
  * SETUP:
@@ -18,8 +18,8 @@
 
 const APP = {
   NAME: 'BADMINWOY',
-  VERSION: '26.52.4',
-  BUILD: '26.52.4_SUPABASE_READONLY_ADAPTER-01',
+  VERSION: '26.52.5',
+  BUILD: '26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01',
   SHEETS: {
     Members: ['MemberID','Name','Username','Email','Phone','JoinDate','Status','Role','PIN','Notes','ProfilePicture','GearRacketBrand','GearRacketModel','GearShoeBrand','GearShoeModel'],
     Sessions: ['SessionID','Date','StartTime','EndTime','DurationHours','Venue','Address','PIC','Sponsor','SponsorID','SponsorExpenseID','SponsorNotes','TransferBankAccountID','CourtCount','CourtPrice','ShuttleQty','ShuttlePieceQty','ShuttlePrice','ShuttleType','ShuttlePcsPerSlop','ShuttleSlopPrice','ShuttleSlopQty','AdminFee','VenueID','ShuttleID','Capacity','Status','Notes','CreatedAt','CompletedAt'],
@@ -8786,8 +8786,45 @@ function readSystemErrorDiagnostics_(spreadsheet) {
   const readField=field=>columns[field]?sh.getRange(start,columns[field],take,1).getValues().map(r=>r[0]):Array(take).fill('');
   const tail={DateTime:readField('DateTime'),Stage:readField('Stage'),Message:readField('Message'),Source:readField('Source'),Page:readField('Page')};
   const recentRows=[];
-  for(let i=take-1;i>=0;i--)recentRows.push({dateTime:tail.DateTime[i],stage:tail.Stage[i],message:tail.Message[i],source:tail.Source[i]||'SERVER',page:tail.Page[i]||''});
+  for(let i=take-1;i>=0;i--){
+    const rawDate=tail.DateTime[i];
+    // google.script.run cannot safely transport raw JavaScript Date objects.
+    // SystemErrors.DateTime is deliberately written as a Date in Sheets, so
+    // normalize it here before including recent error rows in the RPC payload.
+    const safeDate=rawDate instanceof Date
+      ? (Number.isFinite(rawDate.getTime())?rawDate.toISOString():'')
+      : String(rawDate==null?'':rawDate);
+    recentRows.push({dateTime:safeDate,stage:String(tail.Stage[i]||''),message:String(tail.Message[i]||''),source:String(tail.Source[i]||'SERVER'),page:String(tail.Page[i]||'')});
+  }
   return {recentCount,frontendCount,backendCount,recentRows};
+}
+
+/**
+ * Converts a diagnostics report into values supported by google.script.run.
+ * Date values become ISO strings; undefined/functions are omitted; non-finite
+ * numbers become null. This is intentionally scoped to Diagnostics responses.
+ */
+function diagnosticsRpcSafeValue_(value, seen) {
+  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
+  if(typeof value==='number')return Number.isFinite(value)?value:null;
+  if(typeof value==='undefined'||typeof value==='function')return null;
+  if(value instanceof Date)return Number.isFinite(value.getTime())?value.toISOString():null;
+  if(typeof value==='bigint')return String(value);
+  if(Array.isArray(value))return value.map(item=>diagnosticsRpcSafeValue_(item,seen));
+  if(typeof value==='object'){
+    const visited=seen||[];
+    if(visited.indexOf(value)!==-1)return '[Circular]';
+    visited.push(value);
+    const safe={};
+    Object.keys(value).forEach(key=>{
+      const item=value[key];
+      if(typeof item==='undefined'||typeof item==='function')return;
+      safe[key]=diagnosticsRpcSafeValue_(item,visited);
+    });
+    visited.pop();
+    return safe;
+  }
+  return String(value);
 }
 
 /**
@@ -8897,12 +8934,16 @@ function supabaseReadOnlyConnectionCheck_() {
 function apiAdminGetSystemHealth(token) {
   requireAdmin_(token);
   try {
-    return buildAdminSystemHealthReport_();
+    const report=buildAdminSystemHealthReport_();
+    if(!report||report.success!==true||!report.health||typeof report.health!=='object'){
+      throw new Error('Diagnostics engine returned an incomplete health-report envelope.');
+    }
+    return diagnosticsRpcSafeValue_(report);
   } catch (error) {
     const timestamp=new Date().toISOString();
     const detail=String(error&&error.message||error||'Unknown diagnostics failure');
     const failedCheck={checkId:'SYS-ENGINE-EXECUTION',category:'System',name:'Diagnostics engine execution',status:'FAIL',legacyStatus:'CRITICAL',severity:'critical',message:'The diagnostics engine could not complete its report.',technicalDetail:detail,recommendedAction:'Review the Apps Script execution log and confirm spreadsheet access and required authorizations, then run Diagnostics again.',timestamp,detail};
-    return {success:true,health:{status:'CRITICAL',standardStatus:'FAIL',version:String(APP.VERSION||'unknown'),build:String(APP.BUILD||'unknown'),spreadsheetName:'Unavailable',spreadsheetId:'',sheetCount:null,rowCounts:{},missingSheets:[],missingHeaders:{},activeMembers:null,activeAdmins:null,duplicateKeys:{},duplicateUsernames:[],duplicateEmails:[],chessRoomCounts:{},expiredChessRooms:0,recentErrors:null,frontendErrors:null,backendErrors:null,recentErrorRows:[],backupCount:null,backupTriggerEnabled:null,driveAccess:null,lastBackupAt:'',lastBackupAgeHours:null,lastBackupIntegrity:'UNKNOWN',scriptTimezone:'Unknown',clubTimezone:'Unknown',unavailableApis:[],warnings:['Diagnostics stopped before completing the health report.'],criticalIssues:[detail],checkedAt:timestamp,diagnosticChecks:[failedCheck],summary:{total:1,PASS:0,WARNING:0,FAIL:1,SKIPPED:0,INFO:0},durationMs:0,engineError:true}};
+    return diagnosticsRpcSafeValue_({success:true,health:{status:'CRITICAL',standardStatus:'FAIL',version:String(APP.VERSION||'unknown'),build:String(APP.BUILD||'unknown'),spreadsheetName:'Unavailable',spreadsheetId:'',sheetCount:null,rowCounts:{},missingSheets:[],missingHeaders:{},activeMembers:null,activeAdmins:null,duplicateKeys:{},duplicateUsernames:[],duplicateEmails:[],chessRoomCounts:{},expiredChessRooms:0,recentErrors:null,frontendErrors:null,backendErrors:null,recentErrorRows:[],backupCount:null,backupTriggerEnabled:null,driveAccess:null,lastBackupAt:'',lastBackupAgeHours:null,lastBackupIntegrity:'UNKNOWN',scriptTimezone:'Unknown',clubTimezone:'Unknown',unavailableApis:[],warnings:['Diagnostics stopped before completing the health report.'],criticalIssues:[detail],checkedAt:timestamp,diagnosticChecks:[failedCheck],summary:{total:1,PASS:0,WARNING:0,FAIL:1,SKIPPED:0,INFO:0},durationMs:0,engineError:true}});
   }
 }
 

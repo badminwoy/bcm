@@ -1,71 +1,67 @@
-# QA Report — BADMINWOY v26.52.4
+# QA Report — BADMINWOY v26.52.5
 
-Scope: v26.52.4 Supabase read-only backend connectivity adapter, built on the actual v26.52.3 GitHub Database Foundation. Google Sheets remains the active app data store.
+## Scope
+Fix the System Diagnostics RPC response issue in the v26.52.4 Supabase read-only adapter release. Google Sheets remains the active application data store.
 
-## Static checks — PASS
+## Root-cause finding
+`readSystemErrorDiagnostics_(spreadsheet)` read the `SystemErrors.DateTime` column with `getValues()` and copied the raw cell value into `recentErrorRows[].dateTime`. The system logger stores this field as a JavaScript `Date` (`appendSystemErrorRecord_` writes `new Date()`). Raw Date objects are not a safe value to return through the `google.script.run` client RPC contract. This creates a concrete serialization hazard in the Diagnostics response when recent error records exist.
 
-- `Code.gs`, `client.html` and `styles.html` pass Node.js syntax parsing.
-- Backend/frontend version pairing is consistent: `26.52.4` / `26.52.4_SUPABASE_READONLY_ADAPTER-01`.
-- All 146 direct literal frontend RPC names detected by the current static scan resolve to backend API declarations; 200 backend API functions are declared.
-- 542 backend function declarations were detected with no duplicate function names.
-- Static `index.html` contains 135 unique IDs and no duplicates.
-- The adapter is only called from the existing `apiAdminGetSystemHealth(token)` flow, which calls `requireAdmin_(token)` before starting diagnostics.
-- System Diagnostics renders check results from the generic `diagnosticChecks` collection, so the new External database check uses the existing PASS/WARNING/FAIL/SKIPPED contract without a new UI route.
-- The adapter makes GET requests only and enforces a 20-second HTTP timeout. No Supabase POST/PATCH/DELETE code or app data routing was added.
-- Probe URL is fixed to `public.members` with `select=id&limit=0`; no member records are requested.
-- The `sb_secret_` key is sent only in the `apikey` header, not as a Bearer JWT. Legacy service_role JWTs receive the legacy Authorization header.
-- Diagnostics result objects contain only connection status, a safe message, HTTP status and timestamp; they do not contain the secret key.
-- Existing `database/schema.sql` and the initial Supabase migration remain byte-identical; the schema was not changed or rerun.
-- Static inventory: 57 tables, 57 RLS enable statements and 57 service_role table grants in the unchanged SQL source.
+This source-level defect is confirmed. The exact live execution path in the user's deployment was not accessible, so the report does not claim that this was the only possible cause of the observed runtime error.
 
-## Isolated adapter tests — PASS (16 cases; mocked UrlFetchApp/Script Properties)
+## Implemented repair
+- Normalize recent SystemErrors timestamps to ISO 8601 strings.
+- Sanitize the full Diagnostics response recursively before it is returned to the browser.
+- Convert Date values to ISO strings, omit undefined/function object fields, convert non-finite numbers to null, and guard circular references.
+- Validate the `{ success: true, health: {...} }` response envelope server-side; structured fallback reports also pass through the sanitizer.
+- Normalize known frontend response forms and return an actionable error when the backend/frontend response contract does not match.
 
-1. Missing URL/key returns SKIPPED rather than PASS.
-2. Non-HTTPS/non-Supabase project URL is rejected.
-3. Publishable key is rejected.
-4. HTTP 200 returns PASS.
-5. The exact probe path is `GET /rest/v1/members?select=id&limit=0`.
-6. New `sb_secret_` key is sent in the `apikey` header.
-7. New `sb_secret_` key is not sent as `Authorization: Bearer`.
-8. The key is absent from the returned diagnostic result.
-9. HTTP 401 returns FAIL.
-10. HTTP 404 returns FAIL.
-11. HTTP 429 returns WARNING.
-12. HTTP 503 returns WARNING.
-13. Network exception returns WARNING.
-14. Legacy `service_role` JWT is accepted.
-15. Legacy `service_role` JWT receives its Authorization Bearer header.
-16. Legacy `anon` JWT is rejected.
+## Tests performed
 
-These are isolated code tests, not a live Apps Script or Supabase connection test.
+### Node.js regression tests — PASS (11 assertions)
+Run with:
 
-## Release packaging checks — PASS
+```bash
+node tests/test_diagnostics_serialization.js
+```
 
-- All release JSON build reports parse successfully.
-- The source migration SQL and `database/schema.sql` are byte-identical and were not modified.
-- The source package includes the complete four-file Apps Script pairing and the Supabase schema/docs.
-- Final SHA-256 manifests are generated and checked against the packaged files.
-- GitHub repository bundle and Apps Script deployment bundle pass ZIP integrity tests; the deployment ZIP contains the four matching app source files.
+Checks include:
+1. Nested Date -> ISO string.
+2. Date inside arrays -> ISO string.
+3. Non-finite number -> null.
+4. Undefined properties omitted.
+5. Circular references handled.
+6. SystemErrors DateTime normalized before RPC response.
+7. Timestamp remains parseable.
+8. Canonical response envelope accepted.
+9. Legacy direct health object accepted.
+10. JSON-string envelope accepted.
+11. Invalid response produces an actionable contract error.
 
-## Not tested / deployment acceptance required
+### Static checks — PASS
+- `Code.gs`, `client.html`, and `styles.html` pass Node.js syntax parsing.
+- Backend/client version and build signatures match: `26.52.5` / `26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01`.
+- 539 backend function declarations; no duplicate names.
+- 200 backend API declarations.
+- 166 literal frontend RPC names detected; all have matching backend declarations.
+- 135 static IDs in `index.html`; no duplicates.
+- Initial Supabase schema and migration remain unchanged.
+- No production data paths redirected; no Supabase write methods added.
+- Both ZIP archives pass integrity verification; SHA-256 manifests verified.
 
-- Live request from the user's Apps Script project using its actual Script Properties.
-- Whether `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are present in the same Apps Script project used by the deployed Web App.
-- Supabase Data API status, actual key validity, network reachability and API gateway permissions.
-- Whether `UrlFetchApp` external-request authorization has been granted in that Apps Script project.
-- Any Supabase INSERT/UPDATE/DELETE; these operations are intentionally absent.
-- Data migration, row-count reconciliation, user-specific RLS policies and production cutover.
-- Full live application browser/mobile regression. Existing application flows were not redirected to Supabase.
+## Not tested
+- Live Apps Script Diagnostics execution using the user's Script Properties and spreadsheet.
+- Live Supabase connectivity from the deployed web app.
+- Browser/mobile end-to-end tests.
+- Production data migration or Supabase writes (not implemented).
 
-## Deployment acceptance sequence
+## Deployment acceptance
+1. Replace all four application files together from the v26.52.5 deployment ZIP.
+2. Save and deploy a new Apps Script Web App version.
+3. Open the new deployment URL and confirm the visible server/client build signature is v26.52.5.
+4. Sign in as ADMIN and run System Diagnostics.
+5. Confirm the report opens and includes `Supabase database connectivity`.
+6. Confirm the Recent application errors section renders timestamps.
+7. Confirm login, Dashboard, attendance, referee, finance, community and merchandise workflows remain on Google Sheets.
 
-1. Keep the prior v26.52.3 deployment available.
-2. Replace the four application source files together with v26.52.4 and deploy a new Web App version.
-3. Sign in as ADMIN and run System Diagnostics.
-4. Confirm `Supabase database connectivity` returns PASS. If SKIPPED, verify the exact Script Property names. If FAIL, inspect safe diagnostic details and Supabase API logs; do not share the key.
-5. Confirm existing login, Dashboard, Community, sessions, attendance, Game Day/referee, matches, EXP/ELO, finance, chat, notifications, Academy, Arcade and Merchandise continue to use Google Sheets and behave unchanged.
-6. Do not import production data or enable any Supabase writes in this phase.
-
-## Test honesty
-
-No live Supabase request, live Apps Script execution, production row change, member data migration, browser screenshot, or production workflow was executed by this build process. The user's report that schema verification succeeded is treated as user-provided environment status, not independently verified from this container.
+## Safety
+No member, attendance, payment, finance, match, EXP/ELO or merchandise records are written by this patch. Supabase remains a read-only connectivity probe only.

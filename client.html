@@ -1270,7 +1270,7 @@ function syncSharedBrandLogo_(){
   targets.forEach(img=>{if(!img.hasAttribute('src')||img.getAttribute('src')==='')img.src=source.src;});
 }
 syncSharedBrandLogo_();
-const APP_RELEASE='26.52.4';
+const APP_RELEASE='26.52.5';
 let FINANCE_STATEMENT_MEMBER_ID='';
 let DATA=null, PAGE='dashboard', FILTER='ALL', AUTH_TOKEN='';
 let MATCH_POINT_SEQUENCE=[];
@@ -1319,7 +1319,7 @@ async function sendCommunitySticker_(stickerId){const sticker=COMMUNITY_STICKERS
 let APP_TIME_ZONE='Asia/Jakarta';
 const $=id=>document.getElementById(id);
 const FRONTEND_BUILD_VERSION=APP_RELEASE;
-const FRONTEND_BUILD_SIGNATURE='26.52.4_SUPABASE_READONLY_ADAPTER-01';
+const FRONTEND_BUILD_SIGNATURE='26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01';
 const BWF_RANKING_DISCIPLINES_=['MD','WD','XD','MS','WS'];
 const BWF_RANKING_SOURCE_URL_='https://bwfbadminton.com/rankings/';
 let DASHBOARD_BWF_RANKINGS_={};let DASHBOARD_BWF_DISCIPLINE_='MD';
@@ -5975,6 +5975,7 @@ function about(){
     ['Club Management · Admin only','Admins manage members, sessions, attendance check-in, venues, equipment and club records.']
   ];
   const history=[
+    ['v26.52.5','DIAGNOSTICS RPC SERIALIZATION FIX: normalizes SystemErrors DateTime values to ISO strings before returning them to the browser; sanitizes the complete diagnostics payload so nested Date, undefined, non-finite and cyclic values cannot break google.script.run serialization; validates the health-report envelope server-side; improves frontend compatibility handling and reports actionable contract mismatches. Preserves the read-only Supabase probe and Google Sheets as the active production data source.'],
     ['v26.52.4','SUPABASE READ-ONLY BACKEND ADAPTER: reads SUPABASE_URL and SUPABASE_SECRET_KEY from Script Properties; validates the project URL and accepts only a Supabase secret key or legacy service_role key; adds an Admin-gated, read-only zero-row probe against public.members to System Diagnostics; keeps all existing reads/writes on Google Sheets and introduces no data migration or write path to Supabase.'],
     ['v26.52.3','COMMUNITY & NAVIGATION REFINEMENT: Admin-only Post Type selector supports Regular Post and ADMIN ANNOUNCEMENT; server enforces admin-only announcement publishing and stores the post type in a non-destructively appended ClubFeedPosts column; all feed surfaces display the announcement badge; desktop sidebar remains sticky during document scrolling with an independently scrollable menu; Community hub/feed/composer use the full content width aligned with the page heading; My Profile Timeline tab and its unused wall preload are removed while About becomes the default; initial post-login hydration spinner rotation and progress-bar shimmer are restored.'],
     ['v26.52.2','PREMIUM MOTION SYSTEM: adds consistent motion tokens and easing; activates the existing page-enter hook with lightweight page transitions and restrained stagger; refines modal, mobile navigation sheet, chat panel, notification panel, profile menu and toast entrances; adds subtle control, tab, card, progress and merchandise image transitions; respects prefers-reduced-motion while keeping essential loading status visible. CSS-only motion enhancement; no API, navigation action, scoring, finance, attendance, data schema or business-rule changes.'],
@@ -7857,10 +7858,23 @@ function renderAdminOperationsCenter_(){
   <section class="card bwy-ops-panel"><div class="card-head"><div><div class="card-title">System Readiness & Data Protection</div><p class="sub">Read-only checks and verified backup workflow.</p></div><span class="pill">ADMIN ONLY</span></div>${readiness}<div class="bwy-ops-shortcuts"><button type="button" class="btn small ghost" onclick="adminTab('health')">Full diagnostics</button><button type="button" class="btn small ghost" onclick="adminTab('backup')">Database backups</button><button type="button" class="btn small ghost" onclick="go('development')">Coaching & Development Hub</button><button type="button" class="btn small ghost" onclick="go('clubhub')">Club Intelligence</button></div><p class="bwy-ops-footnote">A HEALTHY diagnostic result means the implemented checks passed at that time. It does not replace live payment, match, email or device testing.</p></section>
   <section class="bwy-ops-quick-grid"><button type="button" onclick="adminTab('members')"><b>Member Directory</b><small>Accounts, roles and member status</small></button><button type="button" onclick="adminTab('sessions')"><b>Session Register</b><small>Schedules, rosters and session actions</small></button><button type="button" onclick="go('tournament')"><b>Tournaments & League</b><small>Draws, fixtures and season standings</small></button><button type="button" onclick="go('community')"><b>Community</b><small>Feed, stories, kudos and chat</small></button></section>`;
 }
+function normalizeAdminSystemHealthResponse_(result){
+  let packet=result;
+  if(typeof packet==='string'){
+    try{packet=JSON.parse(packet);}catch(error){throw new Error('Diagnostics response was text but not valid JSON. Check that Code.gs and client.html are from the same release.');}
+  }
+  if(!packet)throw new Error('Diagnostics request returned no report. The request may have been superseded by a session change; reload the page and retry.');
+  if(packet.success===true&&packet.health&&typeof packet.health==='object')return packet.health;
+  // Compatibility guard for older server wrappers that returned the health
+  // object directly rather than the {success:true, health:{...}} envelope.
+  if(typeof packet==='object'&&Array.isArray(packet.diagnosticChecks)&&packet.status)return packet;
+  const keys=typeof packet==='object'?Object.keys(packet).slice(0,12).join(', '):typeof packet;
+  throw new Error('Backend diagnostics response contract mismatch. Received fields: '+(keys||'(none)')+'. Deploy matching Code.gs, index.html, client.html and styles.html from the same release, then create a new Web App version.');
+}
 async function runAdminOperationsReadiness_(){
   const host=$('adminOperationsContent');if(!host||DATA?.user?.role!=='ADMIN')return;
   const button=host.querySelector('.bwy-ops-readiness button');if(button){button.disabled=true;button.textContent='Checking…';}
-  try{const result=await callWithTimeout_('apiAdminGetSystemHealth',[],30000);if(!result||result.success!==true||!result.health)throw new Error('The server returned an invalid system-readiness report.');ADMIN_OPS_HEALTH_=result.health;renderAdminOperationsCenter_();}
+  try{const result=await callWithTimeout_('apiAdminGetSystemHealth',[],30000);ADMIN_OPS_HEALTH_=normalizeAdminSystemHealthResponse_(result);renderAdminOperationsCenter_();}
   catch(error){if(button){button.disabled=false;button.textContent='Try again';}toast('System readiness check failed: '+(error.message||error));}
 }
 function adminTab(key){const allowed=['operations','overview','members','sessions','catalog','banking','academy','music','bwf','health','backup','language'];if(!allowed.includes(String(key)))key='operations';document.querySelectorAll('.admin-panel').forEach(p=>p.classList.toggle('active',p.dataset.adminPanel===key));document.querySelectorAll('.admin-tabs button').forEach(b=>{const active=b.dataset.adminTab===key;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});try{sessionStorage.setItem('bwy_admin_tab_v2000',key);}catch(e){}if(key==='operations')renderAdminOperationsCenter_();if(key==='backup')loadAdminBackups_();if(key==='health')loadAdminSystemHealth_();if(key==='banking')loadAdminBankAccounts_();if(key==='academy')loadAdminAcademyVideos_();if(key==='music')loadAdminCommunityMusic_();if(key==='bwf')loadAdminBwfRankings_();resetPageScrollTop_();}
@@ -8023,7 +8037,7 @@ async function toggleClubBankAccount_(id,active){
 async function loadAdminSystemHealth_(){
  const host=$('adminSystemHealthContent');if(!host)return;
  host.innerHTML='<div class="bwy-health-running" role="status" aria-live="polite"><span class="global-spinner" aria-hidden="true"></span><div><b>Running System Health & Diagnostics…</b><p class="sub">Checking database structure, account integrity, backend endpoints, Drive access, backup readiness and application errors.</p><div class="bwy-health-progress-track" role="progressbar" aria-label="System diagnostics running" aria-valuemin="0" aria-valuemax="100"><i></i></div><small>Checks run on the server. The bar remains active until the report is returned.</small></div></div>';
- try{const result=await callWithTimeout_('apiAdminGetSystemHealth',[],95000);if(!result||result.success!==true||!result.health)throw new Error('The server returned an invalid diagnostics report.');renderAdminSystemHealth_(result.health);}
+ try{const result=await callWithTimeout_('apiAdminGetSystemHealth',[],95000);renderAdminSystemHealth_(normalizeAdminSystemHealthResponse_(result));}
  catch(error){host.innerHTML='<div class="bwy-health-error"><b>System diagnostics could not be completed</b><p class="sub">'+esc(error.message||error)+'</p><p class="sub">No member, attendance or payment records were changed. You can safely retry this read-only check.</p><button class="btn lime" type="button" onclick="loadAdminSystemHealth_()">Retry diagnostics</button></div>';}
 }
 function renderAdminSystemHealth_(h){
