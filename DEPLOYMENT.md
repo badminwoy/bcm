@@ -1,28 +1,37 @@
-# BADMINWOY v26.52.5 Deployment
+# BADMINWOY v26.53.0 Deployment
 
-## Replace source files as a matched set
-Use the four files in this release's Apps Script deployment ZIP:
+## Matched source files
+
+Deploy all four files together from this release:
 
 - `Code.gs`
 - `index.html`
 - `client.html`
 - `styles.html`
 
-Do not mix source files across versions. `styles.html` is included even though the Diagnostics serialization repair does not change its styling.
+Do not mix files across release versions.
 
 ## Deployment sequence
-1. Keep the v26.52.4 deployment available as rollback.
-2. Open the exact Apps Script project used by the current BADMINWOY Web App.
-3. Replace the four files above with the v26.52.5 files. Preserve any separately configured manifest file and existing OAuth scopes.
-4. Ensure the existing Script Properties remain present: `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Do not paste the key into source code or chat.
-5. If the manifest contains an explicit `oauthScopes` list, ensure it includes `https://www.googleapis.com/auth/script.external_request` without removing existing scopes.
-6. Save the project and create a new Web App deployment version, keeping the same execution identity and access settings.
-7. Open the new deployment URL, sign in as ADMIN, and confirm the server/client build shows `26.52.5`.
-8. Run Admin Panel → System Diagnostics.
-9. Confirm the complete health report renders, including Recent application errors and Supabase database connectivity.
 
-## Expected behavior
-Recent `SystemErrors.DateTime` values are returned as ISO strings. The full diagnostics payload is sanitized to RPC-safe values. A response contract mismatch now gives more precise details instead of the previous generic invalid-report message.
+1. Keep the known-good v26.52.5 deployment available as rollback.
+2. Open the exact Apps Script project used by the BADMINWOY Web App.
+3. Replace the four source files with the matching v26.53.0 files.
+4. Preserve existing Script Properties `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
+5. Preserve the existing `appsscript.json` manifest and all current OAuth scopes. If `oauthScopes` is explicit, make sure `https://www.googleapis.com/auth/script.external_request` is included; do not remove existing scopes.
+6. Save and create a new Web App deployment version, preserving the prior execution identity and access settings.
+7. Open the new deployment URL and confirm the server/client version is `26.53.0` with build `26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01`.
+8. Sign in as ADMIN and open Admin Panel → System Diagnostics → Run Diagnostics.
+9. Review both `Supabase database connectivity` and `Supabase shadow read · Members`.
+
+## Expected results before data migration
+
+- Connectivity: `PASS`, normally HTTP 200.
+- Shadow read: `INFO` if Google Sheets has member rows and Supabase `members` remains empty. This is expected; no migration has been performed.
+- Shadow read: `PASS` if counts match. This is count-only and does not prove field-by-field parity.
+- Shadow read: `WARNING` if the counts differ after there are rows in both systems. Do not cut over.
+
+No new SQL migration is required. Do not rerun `database/schema.sql` or the initial migration. This release does not create, update or delete data in Supabase.
 
 ## Rollback
-If any new issue appears, redeploy the retained v26.52.4 deployment. This release does not migrate or write application records to Supabase and does not alter the Google Sheets schema.
+
+If any regression appears, redeploy the retained v26.52.5 deployment or replace the four source files with the untouched v26.52.5 files. Google Sheets is still the production source, so rollback does not require reverse data migration.

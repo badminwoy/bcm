@@ -1,28 +1,18 @@
-# Changelog — BADMINWOY v26.52.5
+# BADMINWOY v26.53.0 — Supabase Members Shadow Read
 
-## v26.52.5 — Diagnostics RPC Serialization Fix
+## Changes
 
-### Confirmed source issue addressed
-The System Diagnostics report included `DateTime` values read from the `SystemErrors` sheet using `getValues()`. The logger stores these cells as JavaScript `Date` values. Returning raw Date objects inside a `google.script.run` response is not a safe Apps Script RPC contract and can result in a response that the browser cannot consume reliably.
+- Adds an Admin-gated, server-side, read-only count probe against `public.members`.
+- Uses PostgREST `Prefer: count=exact` and `limit=0`; only `Content-Range` metadata is consumed, and zero member rows are returned.
+- Compares the count of non-empty `MemberID` rows in the existing Google Sheets `Members` sheet with the Supabase `members` table count.
+- Reports `INFO` while Supabase is empty before migration, `PASS` when row counts match, and `WARNING` when counts differ or count metadata is unavailable.
+- Preserves the existing `Supabase database connectivity` Diagnostics check name for compatibility and adds `Supabase shadow read · Members` as a separate result.
+- Keeps Google Sheets as the production source of truth. No Supabase write operations, member data transfer, schema changes, authentication changes, or finance/attendance/match/EXP/ELO business-logic changes are included.
 
-### Changes
-- Converts `SystemErrors.DateTime` values to ISO 8601 strings before adding them to recent error rows.
-- Adds a Diagnostics-only recursive RPC sanitizer: Date objects become ISO strings; undefined/function properties are omitted; non-finite numbers become null; circular references are safely marked.
-- Validates the backend health-report envelope before returning it.
-- Applies the same RPC-safe conversion to the structured fallback report.
-- Adds frontend response normalization for the canonical `{ success: true, health }` envelope, direct legacy health objects, and JSON-string envelopes.
-- Replaces the generic invalid-report message with a response-contract diagnostic that reports received field names without exposing credentials.
-- Adds a Node.js regression test for Date serialization and frontend contract handling.
+## Files changed
 
-### Preserved
-- Supabase connection probe remains Admin-gated and read-only (`GET /rest/v1/members?select=id&limit=0`).
-- Google Sheets remains the production data source.
-- No Supabase writes, data migration, SQL schema changes, member/attendance/payment changes, or scoring/finance changes.
-- Existing v26.52.4 behavior and database foundation remain the baseline.
-
-### Files changed
-- `Code.gs`
-- `client.html`
-- `index.html` (release pairing marker)
-- `tests/test_diagnostics_serialization.js` (new)
-- Release documentation and checksums
+- `Code.gs`: count-only probe, comparison contract, Diagnostics integration, release identifiers.
+- `index.html`: matching frontend release/build identifiers.
+- `client.html`: release history entry.
+- `BUILD_REPORT.json`, `README.md`, `README.txt`, `SUPABASE_INTEGRATION.md`, `DEPLOYMENT.md`, `QA_REPORT.md`, `ROLLBACK.md`: release documentation.
+- `tests/test_supabase_shadow_read.js`: new mocked regression suite.

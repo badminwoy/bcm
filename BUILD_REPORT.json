@@ -1,44 +1,50 @@
 {
-  "release": "BADMINWOY v26.52.5",
-  "build_signature": "26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01",
-  "source_baseline": "BADMINWOY v26.52.4 SUPABASE READ-ONLY BACKEND ADAPTER",
-  "scope": "Fix System Diagnostics response serialization and frontend contract handling. Supabase remains read-only connectivity check; Google Sheets remains production data source.",
-  "root_cause": "SystemErrors.DateTime is stored as a JavaScript Date and prior diagnostics code returned raw Date values in recentErrorRows, which are unsafe for google.script.run RPC transport.",
+  "release": "BADMINWOY v26.53.0",
+  "build_signature": "26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01",
+  "build_date": "2026-12-03",
+  "source_baseline": "BADMINWOY v26.52.5 DIAGNOSTICS RPC SERIALIZATION FIX",
+  "scope": "Introduce the first Admin-gated, count-only Supabase shadow read for the Members module. Google Sheets remains the production source of truth.",
   "changes": [
-    "Normalizes SystemErrors recent DateTime values to ISO 8601 strings.",
-    "Adds a Diagnostics-only recursive RPC sanitizer for Date, undefined, functions, non-finite numbers and circular references.",
-    "Validates server response envelope and sanitizes both normal and fallback health reports.",
-    "Adds frontend normalization for canonical, direct legacy and JSON-string health payload forms.",
-    "Improves contract mismatch error details without exposing secrets.",
-    "Adds 11 Node.js regression assertions for the Diagnostics payload contract."
+    "Adds a fixed public.members read-only count probe using GET /rest/v1/members?select=id&limit=0 and Prefer: count=exact.",
+    "Reads only PostgREST Content-Range count metadata; no member records or columns are returned.",
+    "Compares the non-empty MemberID row count in Google Sheets with the Supabase members row count.",
+    "Classifies an empty Supabase table before migration as INFO, equal counts as PASS, and unexplained count differences as WARNING.",
+    "Keeps the existing Supabase database connectivity Diagnostics check name as a compatibility wrapper.",
+    "Keeps all application data reads and writes, authentication and role enforcement on the existing Google Sheets backend."
   ],
   "safety_boundaries": {
-    "primary_data_source": "Google Sheets",
-    "supabase_mode": "Read-only connectivity probe only",
-    "probe": "GET /rest/v1/members?select=id&limit=0",
-    "rows_requested": 0,
-    "writes_to_supabase": false,
+    "production_data_source": "Google Sheets",
+    "supabase_mode": "Read-only, count metadata only",
+    "supabase_table_allowlist": [
+      "members"
+    ],
+    "supabase_query": "GET /rest/v1/members?select=id&limit=0",
+    "supabase_prefer": "count=exact",
+    "rows_returned": 0,
+    "supabase_writes": false,
+    "member_pii_returned": false,
     "production_data_migration": false,
-    "business_logic_changes": false,
-    "financial_or_attendance_changes": false
+    "authentication_or_role_changes": false,
+    "finance_attendance_match_exp_elo_changes": false
   },
   "tests": {
+    "Code.gs_syntax": "PASS",
+    "client.html_syntax": "PASS",
     "diagnostics_serialization_regression": "PASS (11 assertions)",
-    "Code.gs_syntax": "PASS (Node.js syntax parser)",
-    "client.html_syntax": "PASS (Node.js syntax parser)",
-    "styles.html_syntax": "PASS (Node.js syntax parser; unchanged)",
-    "version_pairing": "PASS",
-    "duplicate_function_declarations": "PASS (539 declarations; none duplicated)",
-    "backend_api_declarations": 200,
+    "supabase_shadow_read_regression": "PASS (17 assertions)",
+    "backend_function_declarations": 545,
+    "duplicate_backend_function_declarations": 0,
     "frontend_literal_rpc_names": 166,
     "unmatched_frontend_rpc_names": [],
     "static_index_ids": 135,
-    "duplicate_static_index_ids": [],
-    "live_apps_script_diagnostics": "NOT TESTED",
-    "live_supabase_connectivity": "NOT TESTED",
-    "browser_and_mobile_e2e": "NOT TESTED"
+    "duplicate_static_index_ids": 0,
+    "frontend_backend_version_pairing": "PASS",
+    "database_schema_hash_unchanged": "PASS",
+    "archive_integrity": "PASS",
+    "live_apps_script_shadow_read": "NOT_TESTED; DEPLOYMENT REQUIRED",
+    "live_supabase_member_count": "NOT_TESTED; PRIOR RELEASE CONNECTIVITY HTTP 200 WAS USER-CONFIRMED"
   },
-  "database_schema": "Unchanged from v26.52.4; 57 table definitions remain intact.",
+  "database_schema": "Unchanged from v26.52.5; no new SQL migration or DDL changes.",
   "files": [
     ".gitattributes",
     ".gitignore",
@@ -49,6 +55,7 @@
     "DATABASE_SCHEMA.md",
     "DATABASE_SETUP.md",
     "DEPLOYMENT.md",
+    "GITHUB_UPDATE.md",
     "QA_REPORT.md",
     "README.md",
     "README.txt",
@@ -61,6 +68,15 @@
     "index.html",
     "styles.html",
     "supabase/migrations/20261203173700_initial_badminwoy_schema.sql",
-    "tests/test_diagnostics_serialization.js"
-  ]
+    "tests/test_diagnostics_serialization.js",
+    "tests/test_supabase_shadow_read.js"
+  ],
+  "source_hashes": {
+    "Code.gs": "5b182cc9db78204cb3caa97c9532fc160c3756cf29b736006bb3d50960c54370",
+    "index.html": "936d424774c2aed076e14fe431d4d45e3859d93e00648785bdb9246aa86acde4",
+    "client.html": "edd1ee94311a97ca10c3ac207030572396f4e810b93584bd00abb8bf2827bf24",
+    "styles.html": "33006385f3ff28f181a34adb0cbd69058a23b1030ff90d9a47e24e8097852f7a",
+    "database/schema.sql": "4851fcefbe411481259019e052d49d113b5c243583f37f81485d1e9077d60ed7",
+    "database/verify_schema.sql": "a87ca4e0b9301f9149198465c9eeee0aa29880df94c99e10c926314106d69a1d"
+  }
 }

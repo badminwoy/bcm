@@ -1,48 +1,72 @@
-# BADMINWOY — Supabase Integration (Phase 1)
+# BADMINWOY — Supabase Integration
 
-Release: **v26.52.5 — DIAGNOSTICS RPC SERIALIZATION FIX**  
-Build: `26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01`
+Release: **v26.53.0 — SUPABASE MEMBERS SHADOW READ**  
+Build: `26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01`
 
 ## Current state
-Supabase PostgreSQL contains the prepared 57-table schema (the user reports schema verification succeeded). BADMINWOY adds an Admin-only, server-side, read-only connectivity probe. Google Sheets remains the active production data source. No app records are copied or written to Supabase.
 
-## Script Properties
-In the Apps Script project that runs the Web App:
+The user confirmed the v26.52.5 Diagnostics repair is deployed and the prior Supabase connectivity probe returned `PASS | HTTP: 200`. The 57-table PostgreSQL schema is prepared. This release advances from connectivity-only verification to a **count-only shadow read for Members**.
 
-| Property | Value |
-|---|---|
-| `SUPABASE_URL` | Exact project URL, e.g. `https://<project-ref>.supabase.co` |
-| `SUPABASE_SECRET_KEY` | Server-side Supabase Secret Key beginning `sb_secret_` |
+Google Sheets remains the active production source of truth. Login, role validation, all application reads/writes, attendance, matches, EXP/ELO, finance, chat, merchandise, and other workflows continue to use the existing Google Sheets backend.
 
-A legacy JWT key is accepted only when the payload role is `service_role`. Never put the secret key in HTML, source code, SQL, repository files, browser local storage, or chat.
+## Shadow-read behavior
 
-## v26.52.5 Diagnostics repair
-The SystemErrors sheet stores DateTime values as Date objects. The prior Diagnostics response included raw dates from `getValues()` in `recentErrorRows`. This release converts those to ISO strings and applies a recursive RPC-safe sanitizer to the entire Diagnostics response. Frontend response normalization now handles the canonical envelope and supported legacy response forms and gives a useful contract-mismatch message.
-
-## Read-only connection probe
-The check is named **Supabase database connectivity** and calls only:
+The new Admin Diagnostics check sends this fixed request from Apps Script:
 
 ```http
 GET /rest/v1/members?select=id&limit=0
+Prefer: count=exact
 ```
 
-- PASS: Supabase Data API returns HTTP 200.
-- SKIPPED: required Script Properties are not configured.
-- FAIL: invalid URL/key, access failure, missing resource or unexpected HTTP result.
-- WARNING: transient service/rate-limit/network problem.
+The response is used only to parse the numeric total from the `Content-Range` response header. The request uses `limit=0`, and the release asserts `rowsReturned: 0`. No member row values, identifiers, names, emails, phones, PINs, or profile data are retrieved or returned to the browser.
 
-This probe requests zero member rows. PASS confirms only that the configured server key can reach the `public.members` endpoint. It does not prove full schema parity, end-user RLS design, or data migration.
+The server compares:
+
+- Google Sheets: the number of non-empty rows in `Members` with a non-empty `MemberID`.
+- Supabase: the exact `public.members` row count reported by PostgREST.
+
+### Result interpretation
+
+| Status | Meaning |
+|---|---|
+| `INFO` | Sheets contains members but Supabase is empty. This is expected before migration. |
+| `PASS` | The two row counts match. This is count-only validation, not field-level parity. |
+| `WARNING` | Counts differ, or exact count metadata was unavailable. Investigate before migration/cutover. |
+| `FAIL` | Supabase denied access, the table/API resource is missing, or configuration is invalid. |
+| `SKIPPED` | The Sheets member count or required Supabase configuration could not be checked. |
+
+A matching count does **not** prove that records or field values match. Do not cut over based on this check alone.
+
+## Credentials
+
+Store credentials only in Apps Script Script Properties:
+
+| Property | Value |
+|---|---|
+| `SUPABASE_URL` | Exact `https://<project-ref>.supabase.co` URL |
+| `SUPABASE_SECRET_KEY` | Supabase server-side Secret Key beginning `sb_secret_` (or supported legacy `service_role` JWT) |
+
+Never put the secret key in source, frontend code, SQL, GitHub, logs, browser storage, or chat. The server adapter uses it only inside Admin-gated Diagnostics. Supabase Secret Keys bypass RLS; this privileged key must remain server-side.
 
 ## OAuth authorization
-`UrlFetchApp` requires `https://www.googleapis.com/auth/script.external_request`. Apps Script normally detects this scope. If the project uses an explicit `oauthScopes` list in `appsscript.json`, add this scope without removing existing scopes. Run `supabaseReadOnlyConnectionCheck_` once from the Apps Script editor as the project owner if an authorization prompt is required.
 
-## Security and source of truth
-The Supabase Secret Key is privileged and bypasses RLS. It stays in Apps Script Script Properties and is used only inside the server-side Admin-gated diagnostics flow. Google Sheets remains the active production source. There is no Supabase INSERT, UPDATE or DELETE path in this release.
+`UrlFetchApp` requires `https://www.googleapis.com/auth/script.external_request`. Apps Script normally detects this automatically. If `appsscript.json` contains an explicit `oauthScopes` list, add this scope without removing any existing scopes. The user has already authorized a connection probe in the preceding release; keep that permission.
 
-## Next stages (not included)
-1. Per-module database access layer and table allowlist.
-2. User-scoped RLS policies and least-privilege member access.
-3. Resumable export/import with key, count and checksum reconciliation.
-4. Shadow reads and parity checks.
-5. One-module-at-a-time rollout behind server-side feature flags.
-6. Idempotent write design and full end-to-end regression.
+## Safety boundaries
+
+- Supabase is read-only in this release.
+- Only the fixed `members` table/count query is allowed by the new shadow-read function.
+- The request uses `limit=0` and consumes count metadata only.
+- No `POST`, `PATCH`, `PUT`, or `DELETE` operation is added.
+- No data migration or DDL/schema modification is performed.
+- Google Sheets remains the active production source.
+- Count mismatch is a warning, not a trigger for automatic repair.
+
+## Next migration gates
+
+1. Validate count-only shadow read in the live deployed Apps Script project.
+2. Design a separate, explicit export/import process with dry-run, resumability, checksums and backup.
+3. Add field-level reconciliation using server-side comparisons without returning personal data to clients.
+4. Design least-privilege end-user authorization and RLS policies before any client-facing access.
+5. Migrate one module at a time behind server-side feature flags.
+6. Only introduce writes after idempotency, rollback and full regression gates are approved.

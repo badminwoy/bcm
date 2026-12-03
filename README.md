@@ -1,35 +1,48 @@
-# BADMINWOY v26.52.5
+# BADMINWOY v26.53.0 — Supabase Members Shadow Read
 
-**Diagnostics RPC Serialization Fix**  
-Build signature: `26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01`
+**Build:** `26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01`
 
-BADMINWOY is a badminton club management application built with Google Apps Script, Google Sheets, Google Drive, and an HTML/CSS/JavaScript frontend.
+This release adds the first safe Supabase shadow-read checkpoint for BADMINWOY. Admin System Diagnostics obtains the exact row count of `public.members` through PostgREST count metadata using `limit=0`. It compares that count with the number of non-empty `MemberID` rows in the existing Google Sheets `Members` sheet.
 
-This release fixes a concrete Diagnostics response serialization hazard: raw Date objects from the `SystemErrors` sheet could be included in a `google.script.run` return payload. The backend now converts those timestamps to ISO strings and sanitizes the complete report; the frontend validates and normalizes supported response envelopes.
+No member rows are returned from Supabase. No personal data, PIN, or member identifiers are read from Supabase. No Supabase writes or data migration are included.
 
-## Preserved application behavior
-- v26.52.3 Community announcement, navigation, My Profile and login loading refinements.
-- v26.52.2 motion and transition improvements.
-- v26.52.1 Merchandise and Diagnostics stability hardening.
-- v26.52.4 server-side Supabase read-only connectivity adapter.
-- Google Sheets remains the active production data source; no application records are migrated or written to Supabase.
+## Production data source
 
-## Supabase status
-The repository retains the 57-table SQL schema and initial migration. Supabase is only used by the Admin-gated read-only connectivity check (`GET /rest/v1/members?select=id&limit=0`). Do not disable Google Sheets or import production data as part of this release.
+**Google Sheets remains the production source of truth.** All current authentication, role checks, member data, sessions, attendance, matches, EXP/ELO, finance, community, merchandise and other features continue using the existing Google Apps Script + Google Sheets backend.
 
-## Repository layout
-- `Code.gs`, `index.html`, `client.html`, `styles.html` — application source.
-- `database/schema.sql`, `database/verify_schema.sql` — schema creation and verification.
-- `supabase/migrations/` — initial SQL migration.
-- `tests/test_diagnostics_serialization.js` — local Node.js regression tests.
-- `DATABASE_SCHEMA.md`, `DATABASE_SETUP.md`, `SUPABASE_INTEGRATION.md` — database documentation.
-- `QA_REPORT.md`, `CHANGELOG.md`, `DEPLOYMENT.md`, `ROLLBACK.md`, `SECURITY.md` — release documentation.
+## Repository structure
 
-## Run local regression test
+- `Code.gs`, `index.html`, `client.html`, `styles.html` — matching Apps Script application source.
+- `database/schema.sql` — initial 57-table PostgreSQL schema (already applied by the owner; do not rerun unnecessarily).
+- `database/verify_schema.sql` — schema verification query.
+- `supabase/migrations/` — migration-form copy of the initial schema.
+- `DATABASE_SCHEMA.md` — table/column inventory.
+- `SUPABASE_INTEGRATION.md` — current database stage and safety limits.
+- `DEPLOYMENT.md` — Apps Script deployment steps.
+- `QA_REPORT.md` — tests and limitations.
+- `tests/` — local mocked regression tests.
+
+## Supabase result interpretation
+
+| Status | Meaning |
+|---|---|
+| `INFO` | Sheets contains members while Supabase is empty before migration. |
+| `PASS` | Row counts match; this is count-only, not field-level parity. |
+| `WARNING` | Counts differ or count metadata is unavailable. Investigate before cutover. |
+| `FAIL` | Invalid configuration, permission denial or missing endpoint. |
+| `SKIPPED` | A prerequisite was unavailable. |
+
+## Local regression tests
+
+Run with Node.js:
 
 ```bash
 node tests/test_diagnostics_serialization.js
+node tests/test_supabase_shadow_read.js
 ```
 
-## Deploy
-Replace all four application source files together in the existing Apps Script project, preserve Script Properties and existing manifest scopes, save, then create a new Web App deployment version. See `DEPLOYMENT.md`.
+## Deployment
+
+Deploy `Code.gs`, `index.html`, `client.html` and `styles.html` together as one new Apps Script Web App version. Preserve the existing Script Properties and explicit OAuth scopes. Do not commit Supabase Secret Keys, appsscript local credentials, or production data exports.
+
+See [DEPLOYMENT.md](DEPLOYMENT.md), [SUPABASE_INTEGRATION.md](SUPABASE_INTEGRATION.md), [DATABASE_SETUP.md](DATABASE_SETUP.md), [SECURITY.md](SECURITY.md), and [QA_REPORT.md](QA_REPORT.md).

@@ -1,11 +1,14 @@
-BADMINWOY v26.52.5 — DIAGNOSTICS RPC SERIALIZATION FIX
-Build: 26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01
+BADMINWOY v26.53.0 — SUPABASE MEMBERS SHADOW READ
+Build: 26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01
 
-This release fixes unsafe Date values in the System Diagnostics RPC payload. SystemErrors timestamps are now sent as ISO strings and the whole health report is sanitized before google.script.run returns it. Frontend response normalization provides clearer feedback for backend/frontend contract mismatches.
+This release adds an Admin-only, read-only count comparison for the Members module. Supabase is queried with GET /rest/v1/members?select=id&limit=0 and Prefer: count=exact. Only Content-Range count metadata is used; no member rows or personal data are returned.
 
-Deploy Code.gs, index.html, client.html and styles.html together as a new Apps Script Web App version. Keep the v26.52.4 deployment as rollback. Preserve the Script Properties SUPABASE_URL and SUPABASE_SECRET_KEY. If appsscript.json contains explicit oauthScopes, ensure script.external_request is included without removing existing scopes.
+Google Sheets remains the active production database. No records are migrated or written to Supabase. Login, attendance, matches, EXP/ELO, finance, and all other application workflows remain unchanged.
 
-Google Sheets remains the production database. Supabase is still only probed read-only from Admin System Diagnostics. No Supabase data writes or production data migration are included.
+Deploy Code.gs, index.html, client.html and styles.html together as a new Apps Script Web App version. Preserve SUPABASE_URL and SUPABASE_SECRET_KEY in Script Properties and preserve all existing manifest OAuth scopes.
 
-Run local regression tests with: node tests/test_diagnostics_serialization.js
+Run local tests with:
+  node tests/test_diagnostics_serialization.js
+  node tests/test_supabase_shadow_read.js
+
 See README.md, DEPLOYMENT.md, SUPABASE_INTEGRATION.md and QA_REPORT.md for details.

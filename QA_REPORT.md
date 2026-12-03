@@ -1,67 +1,66 @@
-# QA Report — BADMINWOY v26.52.5
+# QA Report — BADMINWOY v26.53.0
 
-## Scope
-Fix the System Diagnostics RPC response issue in the v26.52.4 Supabase read-only adapter release. Google Sheets remains the active application data store.
+Date: 2026-12-03  
+Build: `26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01`
 
-## Root-cause finding
-`readSystemErrorDiagnostics_(spreadsheet)` read the `SystemErrors.DateTime` column with `getValues()` and copied the raw cell value into `recentErrorRows[].dateTime`. The system logger stores this field as a JavaScript `Date` (`appendSystemErrorRecord_` writes `new Date()`). Raw Date objects are not a safe value to return through the `google.script.run` client RPC contract. This creates a concrete serialization hazard in the Diagnostics response when recent error records exist.
+## Verification completed
 
-This source-level defect is confirmed. The exact live execution path in the user's deployment was not accessible, so the report does not claim that this was the only possible cause of the observed runtime error.
+| Check | Result | Notes |
+|---|---|---|
+| Backend JavaScript syntax | PASS | `node --check` via stdin |
+| Client JavaScript syntax | PASS | `node --check` via stdin |
+| Existing Diagnostics RPC serialization tests | PASS | 11 assertions |
+| Supabase shadow-read regression tests | PASS | 17 assertions |
+| Backend function declarations | PASS | 545 declarations; no duplicate names |
+| Frontend literal API calls | PASS | 166 references; all match backend declarations |
+| Frontend/backend release pairing | PASS | Both version `26.53.0`, build signature matches exactly |
+| Static HTML ID uniqueness | PASS | 135 IDs; no duplicates |
+| Database schema preservation | PASS | `database/schema.sql` SHA-256 unchanged from v26.52.5 |
+| Secret exposure scan | PASS | No configured secret value included in source/docs/build artifacts; test uses dummy-only key |
+| Supabase write paths in new adapter | PASS | New adapter sends GET only; no Supabase POST/PATCH/PUT/DELETE |
+| Archive integrity | PASS | Both release ZIPs tested after creation |
 
-## Implemented repair
-- Normalize recent SystemErrors timestamps to ISO 8601 strings.
-- Sanitize the full Diagnostics response recursively before it is returned to the browser.
-- Convert Date values to ISO strings, omit undefined/function object fields, convert non-finite numbers to null, and guard circular references.
-- Validate the `{ success: true, health: {...} }` response envelope server-side; structured fallback reports also pass through the sanitizer.
-- Normalize known frontend response forms and return an actionable error when the backend/frontend response contract does not match.
+## Shadow-read regression cases (17)
 
-## Tests performed
+1. HTTP 200 and `Content-Range: */14` returns exact count 14.
+2. HTTP 206 and range `0-0/9` returns exact count 9.
+3. Empty table `*/0` returns exact count 0.
+4. Missing Content-Range never claims a successful count.
+5. Malformed Content-Range never claims a successful count.
+6. HTTP 403 is classified FAIL.
+7. HTTP 404 is classified FAIL.
+8. HTTP 503 is classified WARNING.
+9. Network exception is isolated as WARNING.
+10. Empty Supabase before migration is INFO.
+11. Equal counts are PASS with an explicit count-only caveat.
+12. Different counts are WARNING with a no-cutover message.
+13. Failed Supabase count is never reported as PASS.
+14. Unavailable Google Sheets count is SKIPPED.
+15. Missing Script Properties is SKIPPED without a network request.
+16. Diagnostics result contains no secret key.
+17. Existing connectivity helper delegates to the new count-only probe.
 
-### Node.js regression tests — PASS (11 assertions)
-Run with:
+## Exact behavior of the new shadow read
 
-```bash
-node tests/test_diagnostics_serialization.js
+The only Supabase request added is:
+
+```http
+GET /rest/v1/members?select=id&limit=0
+Prefer: count=exact
 ```
 
-Checks include:
-1. Nested Date -> ISO string.
-2. Date inside arrays -> ISO string.
-3. Non-finite number -> null.
-4. Undefined properties omitted.
-5. Circular references handled.
-6. SystemErrors DateTime normalized before RPC response.
-7. Timestamp remains parseable.
-8. Canonical response envelope accepted.
-9. Legacy direct health object accepted.
-10. JSON-string envelope accepted.
-11. Invalid response produces an actionable contract error.
+The function reads only the numeric total in the `Content-Range` response header. `limit=0` returns no member rows. The table and selected column are fixed in server code; callers cannot supply arbitrary identifiers or filters.
 
-### Static checks — PASS
-- `Code.gs`, `client.html`, and `styles.html` pass Node.js syntax parsing.
-- Backend/client version and build signatures match: `26.52.5` / `26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01`.
-- 539 backend function declarations; no duplicate names.
-- 200 backend API declarations.
-- 166 literal frontend RPC names detected; all have matching backend declarations.
-- 135 static IDs in `index.html`; no duplicates.
-- Initial Supabase schema and migration remain unchanged.
-- No production data paths redirected; no Supabase write methods added.
-- Both ZIP archives pass integrity verification; SHA-256 manifests verified.
+The Google Sheets side counts non-empty `MemberID` rows. The comparison result is aggregate-only and includes no member IDs or personal fields.
 
-## Not tested
-- Live Apps Script Diagnostics execution using the user's Script Properties and spreadsheet.
-- Live Supabase connectivity from the deployed web app.
-- Browser/mobile end-to-end tests.
-- Production data migration or Supabase writes (not implemented).
+## Not tested / deployment verification required
 
-## Deployment acceptance
-1. Replace all four application files together from the v26.52.5 deployment ZIP.
-2. Save and deploy a new Apps Script Web App version.
-3. Open the new deployment URL and confirm the visible server/client build signature is v26.52.5.
-4. Sign in as ADMIN and run System Diagnostics.
-5. Confirm the report opens and includes `Supabase database connectivity`.
-6. Confirm the Recent application errors section renders timestamps.
-7. Confirm login, Dashboard, attendance, referee, finance, community and merchandise workflows remain on Google Sheets.
+- The user previously confirmed the v26.52.5 connectivity check returned `PASS | HTTP: 200`. That is not evidence that the new `count=exact` shadow probe has run live.
+- Live Apps Script deployment of v26.53.0 was not possible from this build environment.
+- Live Supabase `Content-Range` count response was not called from the user's project in this environment.
+- Browser/mobile end-to-end tests were not run.
+- No field-level row parity or data migration has been performed.
 
-## Safety
-No member, attendance, payment, finance, match, EXP/ELO or merchandise records are written by this patch. Supabase remains a read-only connectivity probe only.
+## Safety conclusions
+
+Google Sheets remains the production source of truth. No Supabase data writes, schema migrations, record transfer, member authentication changes, role changes, finance changes, attendance changes, match changes, EXP recalculation or ELO recalculation are included. Do not cut over based on a row-count match alone.

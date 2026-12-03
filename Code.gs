@@ -1,5 +1,5 @@
 /**
- * BADMINWOY v26.52.5 — SUPABASE READ-ONLY BACKEND ADAPTER
+ * BADMINWOY v26.53.0 — SUPABASE MEMBERS SHADOW READ
  * Google Apps Script backend — Spreadsheet-backed
  *
  * SETUP:
@@ -18,8 +18,8 @@
 
 const APP = {
   NAME: 'BADMINWOY',
-  VERSION: '26.52.5',
-  BUILD: '26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01',
+  VERSION: '26.53.0',
+  BUILD: '26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01',
   SHEETS: {
     Members: ['MemberID','Name','Username','Email','Phone','JoinDate','Status','Role','PIN','Notes','ProfilePicture','GearRacketBrand','GearRacketModel','GearShoeBrand','GearShoeModel'],
     Sessions: ['SessionID','Date','StartTime','EndTime','DurationHours','Venue','Address','PIC','Sponsor','SponsorID','SponsorExpenseID','SponsorNotes','TransferBankAccountID','CourtCount','CourtPrice','ShuttleQty','ShuttlePieceQty','ShuttlePrice','ShuttleType','ShuttlePcsPerSlop','ShuttleSlopPrice','ShuttleSlopQty','AdminFee','VenueID','ShuttleID','Capacity','Status','Notes','CreatedAt','CompletedAt'],
@@ -8904,31 +8904,93 @@ function supabaseRestGet_(tableName, queryString) {
  * member records. A PASS confirms the Data API key and public.members endpoint,
  * not full 57-table parity, RLS policy design, or production data migration.
  */
-function supabaseReadOnlyConnectionCheck_() {
+/**
+ * Read-only count probe for the first shadow-read module (Members).
+ * `limit=0` asks PostgREST for count metadata without returning member rows.
+ * The table and selected column are deliberately fixed; callers cannot supply
+ * arbitrary tables, filters, columns, URLs, or request methods.
+ */
+function supabaseReadOnlyMembersCount_() {
   const checkedAt = new Date().toISOString();
   const config = getSupabaseBackendConfig_();
   if (!config.configured || config.invalid) {
-    return {status:config.status || 'SKIPPED', message:config.message, technicalDetail:config.technicalDetail || '', httpStatus:null, checkedAt:checkedAt, rowsRequested:0};
+    return {status:config.status || 'SKIPPED', message:config.message || 'Supabase is not configured.', technicalDetail:config.technicalDetail || '', httpStatus:null, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
   }
   try {
-    const response = supabaseRestGet_('members', '?select=id&limit=0');
+    const headers = {
+      apikey:config.secretKey,
+      Accept:'application/json',
+      Prefer:'count=exact'
+    };
+    // New sb_secret_ keys are API keys and are sent only as `apikey`.
+    // Legacy service_role JWTs additionally require the Authorization header.
+    if (config.keyType === 'legacy_service_role') headers.Authorization = 'Bearer ' + config.secretKey;
+    const endpoint = config.url + '/rest/v1/members?select=id&limit=0';
+    const response = UrlFetchApp.fetch(endpoint, {
+      method:'get',
+      headers:headers,
+      muteHttpExceptions:true,
+      followRedirects:false,
+      validateHttpsCertificates:true,
+      timeoutSeconds:20
+    });
     const httpStatus = Number(response.getResponseCode());
-    if (httpStatus === 200) {
-      return {status:'PASS', message:'Supabase Data API connection is healthy and the public.members endpoint responded.', technicalDetail:'Read-only probe: GET /rest/v1/members?select=id&limit=0. No member rows were requested or changed.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    if (httpStatus === 200 || httpStatus === 206) {
+      const responseHeaders = typeof response.getAllHeaders === 'function' ? response.getAllHeaders() : response.getHeaders();
+      const contentRangeKey = Object.keys(responseHeaders || {}).find(key => String(key).toLowerCase() === 'content-range');
+      const rawContentRange = contentRangeKey ? responseHeaders[contentRangeKey] : '';
+      const contentRange = String(Array.isArray(rawContentRange) ? rawContentRange[0] : rawContentRange || '').trim();
+      const countMatch = contentRange.match(/\/\s*(\d+)\s*$/);
+      if (!countMatch) {
+        return {status:'WARNING', message:'Supabase responded, but exact member-count metadata was not available.', technicalDetail:'The response did not include a numeric Content-Range total. No member rows were requested.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
+      }
+      const memberCount = Number(countMatch[1]);
+      if (!Number.isSafeInteger(memberCount) || memberCount < 0) {
+        return {status:'WARNING', message:'Supabase returned invalid member-count metadata.', technicalDetail:'Content-Range total was not a safe non-negative integer. No member rows were requested.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
+      }
+      return {status:'PASS', message:'Supabase Data API is healthy; exact member count was read without returning member rows.', technicalDetail:'Read-only shadow probe: GET /rest/v1/members?select=id&limit=0 with Prefer: count=exact. Content-Range count metadata only; zero member rows returned.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:memberCount};
     }
     if (httpStatus === 401 || httpStatus === 403) {
-      return {status:'FAIL', message:'Supabase rejected the configured backend key or denied access to public.members.', technicalDetail:'HTTP ' + httpStatus + '. Check the key type, key status, Data API access and service_role grants. The key value is not displayed.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+      return {status:'FAIL', message:'Supabase rejected the configured backend key or denied access to public.members.', technicalDetail:'HTTP ' + httpStatus + '. Check key type, key status, Data API access and database grants. The key value is not displayed.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
     }
     if (httpStatus === 404) {
-      return {status:'FAIL', message:'Supabase could not find the public.members Data API resource.', technicalDetail:'HTTP 404. Confirm the schema migration ran successfully and the public schema is exposed through the Data API.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+      return {status:'FAIL', message:'Supabase could not find the public.members Data API resource.', technicalDetail:'HTTP 404. Confirm the schema migration ran successfully and the public schema is exposed through the Data API.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
     }
     if (httpStatus === 429 || httpStatus >= 500) {
-      return {status:'WARNING', message:'Supabase is temporarily unavailable or rate-limiting the read-only probe.', technicalDetail:'HTTP ' + httpStatus + '. Retry after checking the Supabase project status and API logs.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+      return {status:'WARNING', message:'Supabase is temporarily unavailable or rate-limiting the read-only shadow probe.', technicalDetail:'HTTP ' + httpStatus + '. Retry after checking the Supabase project status and API logs.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
     }
-    return {status:'FAIL', message:'Supabase returned an unexpected response to the read-only connection probe.', technicalDetail:'HTTP ' + httpStatus + '. Inspect the Supabase API logs; response bodies and credentials are intentionally not exposed in Diagnostics.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    return {status:'FAIL', message:'Supabase returned an unexpected response to the read-only member-count probe.', technicalDetail:'HTTP ' + httpStatus + '. Inspect Supabase API logs; response bodies and credentials are intentionally not exposed in Diagnostics.', httpStatus:httpStatus, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
   } catch (error) {
-    return {status:'WARNING', message:'The Supabase connection probe could not complete.', technicalDetail:String(error && error.message || error || 'Network or UrlFetchApp error').slice(0,300), httpStatus:null, checkedAt:checkedAt, rowsRequested:0};
+    return {status:'WARNING', message:'The Supabase read-only member-count probe could not complete.', technicalDetail:String(error && error.message || error || 'Network or UrlFetchApp error').slice(0,300), httpStatus:null, checkedAt:checkedAt, rowsReturned:0, memberCount:null};
   }
+}
+
+/**
+ * Build a non-sensitive count-only comparison. INFO is expected before the
+ * controlled migration when Google Sheets contains members and Supabase is empty.
+ */
+function buildSupabaseMembersShadowResult_(sheetMemberCount, supabaseResult) {
+  const checkedAt = new Date().toISOString();
+  if (!Number.isSafeInteger(sheetMemberCount) || sheetMemberCount < 0) {
+    return {status:'SKIPPED', sheetCount:null, supabaseCount:null, rowsCompared:0, checkedAt:checkedAt, message:'Google Sheets member count was unavailable; the shadow comparison was skipped.'};
+  }
+  if (!supabaseResult || supabaseResult.status !== 'PASS' || !Number.isSafeInteger(supabaseResult.memberCount)) {
+    const status = supabaseResult && ['FAIL','WARNING','SKIPPED'].includes(supabaseResult.status) ? supabaseResult.status : 'SKIPPED';
+    return {status:status, sheetCount:sheetMemberCount, supabaseCount:null, rowsCompared:0, checkedAt:checkedAt, message:'Supabase member count is unavailable; no data comparison was performed.'};
+  }
+  const supabaseCount = supabaseResult.memberCount;
+  if (supabaseCount === 0 && sheetMemberCount > 0) {
+    return {status:'INFO', sheetCount:sheetMemberCount, supabaseCount:supabaseCount, rowsCompared:0, checkedAt:checkedAt, message:'Supabase Members is still empty while Google Sheets contains ' + sheetMemberCount + ' member record(s). This is expected before migration; Google Sheets remains the production source of truth.'};
+  }
+  if (supabaseCount === sheetMemberCount) {
+    return {status:'PASS', sheetCount:sheetMemberCount, supabaseCount:supabaseCount, rowsCompared:0, checkedAt:checkedAt, message:'Member row counts match (' + sheetMemberCount + '). This is count-only validation, not field-by-field data parity.'};
+  }
+  return {status:'WARNING', sheetCount:sheetMemberCount, supabaseCount:supabaseCount, rowsCompared:0, checkedAt:checkedAt, message:'Member row counts differ: Google Sheets has ' + sheetMemberCount + ' and Supabase has ' + supabaseCount + '. Do not switch the production data source; investigate the migration checkpoint.'};
+}
+
+function supabaseReadOnlyConnectionCheck_() {
+  // Kept as a compatibility wrapper for existing Diagnostics callers.
+  return supabaseReadOnlyMembersCount_();
 }
 
 function apiAdminGetSystemHealth(token) {
@@ -8984,10 +9046,10 @@ function buildAdminSystemHealthReport_() {
   if(Object.keys(missingHeaders).length){critical.push('Required headers are missing or could not be checked in: '+Object.keys(missingHeaders).join(', '));recordCheck_('Required headers','CRITICAL',Object.keys(missingHeaders).join(', '));}
   else recordCheck_('Required headers','OK','All required headers are present.');
 
-  let members=[],membersReadable=false;
+  let members=[],memberRowsForShadow=[],membersReadable=false;
   try{
     if(!nameSet.has('Members'))recordCheck_('Member records','SKIPPED','The required Members sheet is missing; record-level checks cannot execute.');
-    else{members=readDiagnosticObjects_(ss,'Members').filter(m=>String(m.Status||'').toUpperCase()==='ACTIVE');membersReadable=true;recordCheck_('Member records','OK',members.length+' active member record(s) read.');}
+    else{memberRowsForShadow=readDiagnosticObjects_(ss,'Members').filter(m=>normalizeId_(m.MemberID));members=memberRowsForShadow.filter(m=>String(m.Status||'').toUpperCase()==='ACTIVE');membersReadable=true;recordCheck_('Member records','OK',members.length+' active member record(s) read.');}
   }catch(error){warnings.push('Member/account integrity check could not be completed: '+String(error.message||error));recordCheck_('Member records','WARNING',String(error.message||error));}
   let adminEmails=[],adminSettingsReadable=true;
   try{adminEmails=String(readDiagnosticSetting_(ss,'ADMIN_EMAILS','')||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);}
@@ -9056,17 +9118,23 @@ function buildAdminSystemHealthReport_() {
   try{scriptTimezone=Session.getScriptTimeZone();clubTimezone=String(readDiagnosticSetting_(ss,'TIMEZONE','Asia/Jakarta')||'Asia/Jakarta');if(scriptTimezone!==clubTimezone){warnings.push('Apps Script project timezone ('+scriptTimezone+') differs from club timezone ('+clubTimezone+'). Daily backup trigger time follows the project timezone.');recordCheck_('Timezone configuration','WARNING','Apps Script: '+scriptTimezone+' · Club: '+clubTimezone+'. Daily backup trigger time follows the project timezone.');}else recordCheck_('Timezone configuration','OK','Apps Script and club timezone: '+scriptTimezone+'.');}
   catch(error){warnings.push('Timezone settings could not be checked: '+String(error.message||error));recordCheck_('Timezone configuration','WARNING',error.message);}
 
-  // Supabase is an optional staged target at this point; Google Sheets remains the active production store.
-  // This check is intentionally read-only and does not make application data calls to Supabase.
-  let supabaseConnectivity={status:'SKIPPED',message:'Supabase connectivity check did not run.',technicalDetail:'',httpStatus:null,checkedAt:new Date().toISOString(),rowsRequested:0};
+  // Supabase is still a staged target; Google Sheets remains the active production store.
+  // The shadow read requests count metadata only (`limit=0`); it never returns member rows.
+  let supabaseConnectivity={status:'SKIPPED',message:'Supabase read-only member-count check did not run.',technicalDetail:'',httpStatus:null,checkedAt:new Date().toISOString(),rowsReturned:0,memberCount:null};
+  let supabaseMembersShadow={status:'SKIPPED',sheetCount:null,supabaseCount:null,rowsCompared:0,checkedAt:new Date().toISOString(),message:'Supabase Members shadow comparison did not run.'};
   try{
     supabaseConnectivity=supabaseReadOnlyConnectionCheck_();
     const supabaseDetail=String(supabaseConnectivity.message||'')+(supabaseConnectivity.technicalDetail?' '+supabaseConnectivity.technicalDetail:'');
     recordCheck_('Supabase database connectivity',supabaseConnectivity.status,supabaseDetail);
     if(supabaseConnectivity.status==='FAIL'||supabaseConnectivity.status==='WARNING')warnings.push('Staged Supabase database connection needs attention: '+String(supabaseConnectivity.message||supabaseConnectivity.status)+'. Google Sheets remains the active production data source.');
+    supabaseMembersShadow=buildSupabaseMembersShadowResult_(membersReadable?memberRowsForShadow.length:null,supabaseConnectivity);
+    recordCheck_('Supabase shadow read · Members',supabaseMembersShadow.status,supabaseMembersShadow.message);
+    if(supabaseMembersShadow.status==='WARNING')warnings.push('Supabase Members shadow count differs from Google Sheets. Do not switch the production data source until the difference is explained.');
   }catch(supabaseError){
-    supabaseConnectivity={status:'WARNING',message:'The Supabase diagnostic check could not complete safely.',technicalDetail:String(supabaseError&&supabaseError.message||supabaseError).slice(0,300),httpStatus:null,checkedAt:new Date().toISOString(),rowsRequested:0};
+    supabaseConnectivity={status:'WARNING',message:'The Supabase read-only member-count check could not complete safely.',technicalDetail:String(supabaseError&&supabaseError.message||supabaseError).slice(0,300),httpStatus:null,checkedAt:new Date().toISOString(),rowsReturned:0,memberCount:null};
+    supabaseMembersShadow={status:'WARNING',sheetCount:membersReadable?memberRowsForShadow.length:null,supabaseCount:null,rowsCompared:0,checkedAt:new Date().toISOString(),message:'Supabase member-count comparison could not complete.'};
     recordCheck_('Supabase database connectivity','WARNING',supabaseConnectivity.message+' '+supabaseConnectivity.technicalDetail);
+    recordCheck_('Supabase shadow read · Members','WARNING',supabaseMembersShadow.message);
     warnings.push('Staged Supabase database diagnostic could not complete. Google Sheets remains the active production data source.');
   }
 
@@ -9110,7 +9178,7 @@ function buildAdminSystemHealthReport_() {
   const summary={total:checks.length,PASS:0,WARNING:0,FAIL:0,SKIPPED:0,INFO:0};
   checks.forEach(check=>{if(Object.prototype.hasOwnProperty.call(summary,check.status))summary[check.status]++;});
   const standardStatus=summary.FAIL?'FAIL':(summary.WARNING?'WARNING':(summary.PASS?'PASS':'INFO'));
-  return {success:true,health:{status,standardStatus,version:APP.VERSION,build:APP.BUILD,spreadsheetName:ss.getName(),spreadsheetId:ss.getId(),sheetCount:names.length,rowCounts,missingSheets:missing,missingHeaders,activeMembers:members.length,activeAdmins:admins.length,duplicateKeys,duplicateUsernames,duplicateEmails,chessRoomCounts,expiredChessRooms,recentErrors:errorDiagnostics.recentCount,frontendErrors:errorDiagnostics.frontendCount,backendErrors:errorDiagnostics.backendCount,recentErrorRows:errorDiagnostics.recentRows,backupCount,backupTriggerEnabled:backupTrigger,driveAccess,lastBackupAt:lastBackup,lastBackupAgeHours:backupAgeHours,lastBackupIntegrity,scriptTimezone,clubTimezone,supabaseConnectivity,unavailableApis,warnings:warningsAll,criticalIssues:critical,checkedAt:new Date().toISOString(),extraSheets:extra.filter(x=>nameSet.has(x)),diagnosticChecks:checks,summary,durationMs:Date.now()-startedAt}};
+  return {success:true,health:{status,standardStatus,version:APP.VERSION,build:APP.BUILD,spreadsheetName:ss.getName(),spreadsheetId:ss.getId(),sheetCount:names.length,rowCounts,missingSheets:missing,missingHeaders,activeMembers:members.length,activeAdmins:admins.length,duplicateKeys,duplicateUsernames,duplicateEmails,chessRoomCounts,expiredChessRooms,recentErrors:errorDiagnostics.recentCount,frontendErrors:errorDiagnostics.frontendCount,backendErrors:errorDiagnostics.backendCount,recentErrorRows:errorDiagnostics.recentRows,backupCount,backupTriggerEnabled:backupTrigger,driveAccess,lastBackupAt:lastBackup,lastBackupAgeHours:backupAgeHours,lastBackupIntegrity,scriptTimezone,clubTimezone,supabaseConnectivity,supabaseMembersShadow,unavailableApis,warnings:warningsAll,criticalIssues:critical,checkedAt:new Date().toISOString(),extraSheets:extra.filter(x=>nameSet.has(x)),diagnosticChecks:checks,summary,durationMs:Date.now()-startedAt}};
 }
 function authorizeBadminwoyV280() {
   // Run once from Apps Script Editor as the deployment owner to grant required

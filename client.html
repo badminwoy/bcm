@@ -1270,7 +1270,7 @@ function syncSharedBrandLogo_(){
   targets.forEach(img=>{if(!img.hasAttribute('src')||img.getAttribute('src')==='')img.src=source.src;});
 }
 syncSharedBrandLogo_();
-const APP_RELEASE='26.52.5';
+const APP_RELEASE='26.53.0';
 let FINANCE_STATEMENT_MEMBER_ID='';
 let DATA=null, PAGE='dashboard', FILTER='ALL', AUTH_TOKEN='';
 let MATCH_POINT_SEQUENCE=[];
@@ -1319,7 +1319,7 @@ async function sendCommunitySticker_(stickerId){const sticker=COMMUNITY_STICKERS
 let APP_TIME_ZONE='Asia/Jakarta';
 const $=id=>document.getElementById(id);
 const FRONTEND_BUILD_VERSION=APP_RELEASE;
-const FRONTEND_BUILD_SIGNATURE='26.52.5_DIAGNOSTICS_RPC_SERIALIZATION_FIX-01';
+const FRONTEND_BUILD_SIGNATURE='26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01';
 const BWF_RANKING_DISCIPLINES_=['MD','WD','XD','MS','WS'];
 const BWF_RANKING_SOURCE_URL_='https://bwfbadminton.com/rankings/';
 let DASHBOARD_BWF_RANKINGS_={};let DASHBOARD_BWF_DISCIPLINE_='MD';
@@ -5975,6 +5975,7 @@ function about(){
     ['Club Management · Admin only','Admins manage members, sessions, attendance check-in, venues, equipment and club records.']
   ];
   const history=[
+    ['v26.53.0','SUPABASE MEMBERS SHADOW READ: adds a fixed, Admin-gated, read-only exact count probe for public.members using PostgREST count metadata and limit=0; compares aggregate member row counts between Google Sheets and Supabase without retrieving member records; reports INFO before migration, PASS when counts match, and WARNING on unexplained differences. Google Sheets remains the production source of truth; no Supabase writes, member-data reads, authentication changes, or business-logic changes.'],
     ['v26.52.5','DIAGNOSTICS RPC SERIALIZATION FIX: normalizes SystemErrors DateTime values to ISO strings before returning them to the browser; sanitizes the complete diagnostics payload so nested Date, undefined, non-finite and cyclic values cannot break google.script.run serialization; validates the health-report envelope server-side; improves frontend compatibility handling and reports actionable contract mismatches. Preserves the read-only Supabase probe and Google Sheets as the active production data source.'],
     ['v26.52.4','SUPABASE READ-ONLY BACKEND ADAPTER: reads SUPABASE_URL and SUPABASE_SECRET_KEY from Script Properties; validates the project URL and accepts only a Supabase secret key or legacy service_role key; adds an Admin-gated, read-only zero-row probe against public.members to System Diagnostics; keeps all existing reads/writes on Google Sheets and introduces no data migration or write path to Supabase.'],
     ['v26.52.3','COMMUNITY & NAVIGATION REFINEMENT: Admin-only Post Type selector supports Regular Post and ADMIN ANNOUNCEMENT; server enforces admin-only announcement publishing and stores the post type in a non-destructively appended ClubFeedPosts column; all feed surfaces display the announcement badge; desktop sidebar remains sticky during document scrolling with an independently scrollable menu; Community hub/feed/composer use the full content width aligned with the page heading; My Profile Timeline tab and its unused wall preload are removed while About becomes the default; initial post-login hydration spinner rotation and progress-bar shimmer are restored.'],

@@ -1,11 +1,12 @@
-# Rollback — BADMINWOY v26.52.5
+# Rollback — BADMINWOY v26.53.0
 
-Keep the existing **v26.52.4** Apps Script deployment available before installing v26.52.5.
+Known-good source baseline: **v26.52.5 — Diagnostics RPC Serialization Fix**.
 
-If the new release fails:
-1. Open Apps Script → Deploy → Manage deployments.
-2. Select the previous deployment configuration and deploy the previous v26.52.4 version, or create a new deployment using the retained v26.52.4 source pairing.
-3. Do not delete or alter Google Sheets or Supabase tables. This release does not migrate data or write to Supabase.
-4. Keep `SUPABASE_URL` and `SUPABASE_SECRET_KEY` Script Properties unchanged while diagnosing the issue.
+If the v26.53.0 deployment causes a Diagnostics, runtime, or application regression:
 
-The rollback changes only the deployed application source version. It does not require a database rollback.
+1. Redeploy the retained v26.52.5 Apps Script Web App deployment, or replace `Code.gs`, `index.html`, `client.html` and `styles.html` with the untouched v26.52.5 files.
+2. Keep the same Apps Script project, Spreadsheet ID, Script Properties and OAuth scopes.
+3. Do not rerun any SQL migration. The v26.53.0 change is read-only and does not modify the Supabase schema or records.
+4. Google Sheets remains the production source of truth, so no data rollback is required.
+
+Untouched rollback package is distributed separately as `BADMINWOY_v26.52.5_ROLLBACK_UNTOUCHED.zip`.
