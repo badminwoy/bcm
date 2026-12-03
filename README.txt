@@ -1,29 +1,31 @@
-BADMINWOY v26.52.3 — COMMUNITY & NAVIGATION REFINEMENT
-Build signature: 26.52.3_COMMUNITY_NAV-01
+BADMINWOY v26.52.4 — SUPABASE READ-ONLY BACKEND ADAPTER
+Build signature: 26.52.4_SUPABASE_READONLY_ADAPTER-01
 
 SOURCE BASELINE
-Continues directly from BADMINWOY v26.52.2 Premium Motion System. The uploaded v26.52.0 baseline and all intervening release ZIPs remain preserved; this release does not replace them.
+Continues directly from v26.52.3 Community & Navigation Refinement. The v26.52.3 source and verified 57-table Supabase schema remain preserved.
 
 PATCH SCOPE
-- Adds Admin-only Post Type selection to Share a club update: Regular Post or ADMIN ANNOUNCEMENT.
-- Enforces ADMIN ANNOUNCEMENT authorization in the server API; the client selector is not treated as a security boundary.
-- Adds PostType to ClubFeedPosts through the existing non-destructive header extension path. Existing rows without PostType are treated as regular posts.
-- Displays an ADMIN ANNOUNCEMENT badge on shared Club Feed cards in Community, Dashboard and full-feed surfaces.
-- Makes the desktop sidebar sticky during document scrolling while keeping its navigation list independently scrollable. Existing mobile navigation is unchanged.
-- Expands the Community hub, toolbar, composer and Club Feed timeline to the full content width so the left and right edges align with the page title frame.
-- Removes the My Profile Timeline tab and its initial wall preload; About becomes the default profile tab. Existing community posts and wall APIs/data are not deleted.
-- Restores a rotating hydration spinner and progress-bar shimmer during the initial post-login club-data load; reduced-motion preferences disable decorative movement.
-- Retains all v26.52.1 Diagnostics/Merchandise hardening and v26.52.2 motion improvements.
+- Adds a server-side Supabase configuration reader using SUPABASE_URL and SUPABASE_SECRET_KEY from Apps Script Script Properties.
+- Validates the URL as an official HTTPS Supabase project URL.
+- Accepts an sb_secret_ server key or a legacy service_role JWT only; rejects publishable/anon keys.
+- Adds a narrow read-only REST GET helper. This release intentionally has no Supabase POST, PATCH or DELETE function.
+- Adds an Admin System Diagnostics connectivity check against public.members using select=id&limit=0. Zero member rows are requested.
+- Keeps the Supabase secret on the Apps Script server; the key is never returned to the client or written to logs.
+- Preserves existing Google Sheets application reads and writes. No data migration, schema change, authentication replacement or production source switch.
+- All v26.52.1 stability fixes, v26.52.2 motion improvements, and v26.52.3 Community/navigation changes remain included.
 
 DEPLOYMENT
-1. Back up the active Apps Script project and database before deploying.
-2. Replace Code.gs, index.html, client.html and styles.html together from this ZIP.
-3. Save all files and deploy a NEW Apps Script Web App version.
-4. Verify the displayed server version and signature: 26.52.3 / 26.52.3_COMMUNITY_NAV-01.
-5. Test as ADMIN: publish a Regular Post and an ADMIN ANNOUNCEMENT; verify the badge appears on Dashboard and Community.
-6. Test as MEMBER: verify the post-type selector is absent and direct attempts to submit ADMIN_ANNOUNCEMENT are rejected by the server.
-7. Verify sticky desktop navigation while scrolling to the bottom of long pages, full-width Community alignment, My Profile tabs, and initial hydration motion.
-8. Run the remaining regression list in QA_REPORT.md against a TEST spreadsheet before promoting to production.
+1. Preserve v26.52.3 as the rollback version.
+2. Replace Code.gs, index.html, client.html and styles.html together from this release. styles.html is unchanged but remains part of the source pairing.
+3. Confirm Script Properties in this exact Apps Script project: SUPABASE_URL and SUPABASE_SECRET_KEY.
+4. Save the project and deploy a NEW Web App version with the current execution identity and access settings.
+5. Sign in as ADMIN and open Admin Panel > System Diagnostics.
+6. Run Diagnostics and inspect the Supabase database connectivity check.
+7. Verify other workflows still use Google Sheets. Do not import records or disable Sheets.
 
-IMPORTANT LIMITATIONS
-Static checks do not replace a live Apps Script deployment, browser-based role tests, or desktop/mobile visual regression. These require the deployed application and an isolated test spreadsheet.
+SAFETY LIMITATIONS
+A PASS proves only that the configured key can reach the Supabase Data API and the public.members endpoint responds to a zero-row probe. It does not prove all 57 tables are correct, RLS is suitable for member-facing access, or data has migrated.
+Supabase secret keys bypass RLS and therefore remain server-side only. No real Supabase HTTP call was performed during the build. Live Apps Script deployment is required to validate the user's Script Properties and project authorization.
+
+ROLLBACK
+Restore the v26.52.3 Code.gs and matching frontend files or select the prior deployment version. This release has no Supabase writes, so no database cleanup is needed.

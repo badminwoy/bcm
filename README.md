@@ -1,13 +1,13 @@
-# BADMINWOY — v26.52.3
+# BADMINWOY — v26.52.4
 
-**Community & Navigation Refinement — GitHub Database Foundation**  
-Build signature: `26.52.3_COMMUNITY_NAV-01`
+**Supabase Read-Only Backend Adapter**  
+Build signature: `26.52.4_SUPABASE_READONLY_ADAPTER-01`
 
 BADMINWOY is a badminton club management application built with Google Apps Script, Google Sheets, Google Drive, and an HTML/CSS/JavaScript frontend.
 
-This repository package contains the unchanged BADMINWOY application source **v26.52.3** plus a Supabase/PostgreSQL database schema foundation. The schema package is not a new application runtime build and does not connect the app to Supabase yet.
+This repository package contains BADMINWOY application source **v26.52.4**. It adds a server-side, read-only Supabase connectivity check to Admin System Diagnostics. Google Sheets remains the active application data source; Supabase is not yet used for application reads or writes.
 
-## What's included in v26.52.3
+## Preserved application features from v26.52.3
 
 - Admin-only post type selection in **Share a club update**: `Regular Post` and `ADMIN ANNOUNCEMENT`.
 - Server-side authorization for announcements; Members cannot publish an announcement by forging a client request.
@@ -19,13 +19,13 @@ This repository package contains the unchanged BADMINWOY application source **v2
 - Restored initial post-login hydration spinner rotation and progress-bar shimmer, with reduced-motion support.
 - Retains the Diagnostics/Merchandise hardening from v26.52.1 and motion improvements from v26.52.2.
 
-See [CHANGELOG.md](CHANGELOG.md), [BUILD_REPORT.json](BUILD_REPORT.json), and [QA_REPORT.md](QA_REPORT.md) for implementation and verification details.
+See [CHANGELOG.md](CHANGELOG.md), [BUILD_REPORT.json](BUILD_REPORT.json), [QA_REPORT.md](QA_REPORT.md), and [SUPABASE_INTEGRATION.md](SUPABASE_INTEGRATION.md) for implementation and verification details.
 
-## Database foundation (new)
+## Database foundation and staged connection
 
-The `database/` and `supabase/migrations/` folders contain a schema-only PostgreSQL setup for 57 tables identified in `Code.gs`. The source app still runs on Google Apps Script + Google Sheets. Supabase is a separate database host; GitHub stores the schema files but is not a database server.
+The `database/` and `supabase/migrations/` folders contain the 57-table PostgreSQL schema. The v26.52.4 server adapter reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from Apps Script Script Properties and probes `public.members` with a zero-row GET when an Admin runs System Diagnostics. It does not read or write app records.
 
-Start with [DATABASE_SETUP.md](DATABASE_SETUP.md), review [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), then run `database/schema.sql` in a Supabase SQL Editor. Do not switch the app or migrate production data until the backend adapter, authentication, RLS policies, data migration, and regression tests are implemented.
+See [SUPABASE_INTEGRATION.md](SUPABASE_INTEGRATION.md) for the exact setup and deployment process. Do not switch the app or migrate production data until user-scoped RLS policies, the data-access layer, data migration, and regression tests are implemented.
 
 ## Repository structure
 
@@ -46,6 +46,7 @@ Start with [DATABASE_SETUP.md](DATABASE_SETUP.md), review [DATABASE_SCHEMA.md](D
 ├── DATABASE_SETUP.md
 ├── DATABASE_SCHEMA.md
 ├── DATABASE_BUILD_REPORT.json
+├── SUPABASE_INTEGRATION.md
 ├── REPOSITORY_SHA256SUMS.txt
 ├── database/
 │   ├── schema.sql

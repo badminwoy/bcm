@@ -1,14 +1,10 @@
-# Rollback Instructions — BADMINWOY v26.52.3
+# Rollback — BADMINWOY v26.52.4
 
-## Preserved baseline
-The immediately previous release is `BADMINWOY_v26.52.2_MOTION_SYSTEM.zip`; an identical rollback copy is included separately as `BADMINWOY_v26.52.2_ROLLBACK_UNTOUCHED.zip`. The earlier v26.52.0 source and v26.52.1/v26.52.2 releases remain unchanged.
+Previous app baseline: **v26.52.3 COMMUNITY & NAVIGATION REFINEMENT**.
 
-## Rollback procedure
-1. In Apps Script, open Deploy → Manage deployments and identify the previous known-good deployment.
-2. Revert the Web App deployment to the previous version where possible.
-3. If source files were replaced, restore Code.gs, index.html, client.html and styles.html together from the v26.52.2 rollback ZIP.
-4. Save and deploy a new Web App version using the restored source set.
-5. Verify the expected server/client build pairing, log in, and check Community, My Profile and Dashboard.
+1. Open Apps Script → Deploy → Manage deployments.
+2. Edit the existing test deployment and select the previous v26.52.3 version, or create a new deployment from the preserved v26.52.3 source files.
+3. Confirm the frontend and backend pairing both show v26.52.3.
+4. Verify login, Dashboard, Community, sessions, attendance, scoring and finance.
 
-## Data/schema note
-This release may append one `PostType` column to `ClubFeedPosts` when the feed is initialized. The column is non-destructive and existing records remain unchanged; blank values are interpreted as Regular Posts. Rolling the application code back does not require deleting that column. Do not restore or replace the production spreadsheet to roll back this UI/API release.
+The v26.52.4 adapter performs only a zero-row GET probe and does not change Google Sheets or Supabase data. No data cleanup or SQL rollback is required. Supabase Script Properties can remain configured; the v26.52.3 code does not call the new adapter.

@@ -1,104 +1,79 @@
-# BADMINWOY Database Setup (GitHub + Supabase)
+# BADMINWOY Database Setup — Supabase PostgreSQL
 
-## Important: GitHub is not the database host
+## Current state
 
-GitHub stores the BADMINWOY source code and the SQL migration files. It does not provide a PostgreSQL database for the application. This repository uses **Supabase PostgreSQL** as the proposed external database host.
+- The repository stores BADMINWOY source code and SQL files. GitHub itself is not a PostgreSQL database host.
+- The Supabase project has been created and its owner reports that `verify_schema.sql` confirmed **57 tables** and **57 RLS-enabled tables**.
+- v26.52.4 adds an Admin-only, read-only connectivity probe from Google Apps Script.
+- Google Sheets remains the active application data source. No member, finance, match, attendance, merchandise, or community records have been moved to Supabase.
 
-This package creates the database structure only. It does **not** connect the current BADMINWOY v26.52.3 application to Supabase, and it does not copy any Google Sheets data. Until a separate backend migration is implemented and deployed, the live application continues to use Google Apps Script + Google Sheets + Google Drive.
+## What the schema contains
 
-## What the SQL creates
+- 57 tables identified from the v26.52.3 `Code.gs` source: 20 core sheets and 37 lazily-created module tables.
+- One generated UUID `id` primary key per table.
+- Original Google Sheets field names are retained; PostgreSQL table names use lowercase snake_case.
+- Source fields are `TEXT` as a compatibility-first migration foundation.
+- RLS is enabled on all 57 tables. Browser roles have no table grants; `service_role` has server-only privileges.
+- No production rows are included.
 
-- 57 tables discovered in the v26.52.3 `Code.gs` source: 20 core tabs and 37 lazily-created module tables.
-- One extra generated UUID `id` primary key per table.
-- Original Google Sheets field names retained (for easier CSV mapping); PostgreSQL table names use lowercase snake_case.
-- Source columns are `TEXT` in this first compatibility schema. Do not treat that as the final normalized data model.
-- RLS is enabled on every table. `anon` and `authenticated` have no table grants or public policies. A future trusted backend must authorize users and use the secret server-side only.
-- No live production data is included.
+See [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) for the complete table and column inventory.
 
-See [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) for the full table/column inventory.
+## Install the schema (already completed by the repository owner)
 
-## Step 1 — Create a Supabase project
+For a new development Supabase project only:
 
-1. Open https://supabase.com/dashboard and sign in.
-2. Click **New project**.
-3. Choose or create an organization.
-4. Set the project name, e.g. `badminwoy-dev` for testing. Create a separate project for production later.
-5. Set and safely store a strong database password. Do not put it in GitHub.
-6. Choose the nearest available region for your club users (Singapore is a sensible first choice when it is offered).
-7. Create the project and wait for its database to finish provisioning.
+1. Open Supabase Dashboard → SQL Editor → New Query.
+2. Copy the complete contents of `database/schema.sql`.
+3. Run it.
+4. Run `database/verify_schema.sql` and confirm the table and RLS counts.
 
-## Step 2 — Create the tables
+The repository owner reports that this verification is already complete. **Do not rerun the initial schema or migration as part of the v26.52.4 adapter deployment.**
 
-1. In the Supabase project, open **SQL Editor**.
-2. Choose **New query**.
-3. Open this repository file: `database/schema.sql`.
-4. Copy the entire SQL file into the query editor.
-5. Click **Run**.
-6. Open **Table Editor**. You should see the 57 BADMINWOY tables.
-7. Run `database/verify_schema.sql` in SQL Editor to confirm table count and RLS status.
+## Configure the v26.52.4 backend connection
 
-The script uses `CREATE TABLE IF NOT EXISTS` and does not drop or delete existing tables. Run it first in a new development project. Do not casually rerun a schema edited by hand over a live production database; use versioned migrations.
+In the same Google Apps Script project that hosts the BADMINWOY Web App, configure these exact Script Properties:
 
-## Step 3 — Add these files to GitHub
+| Property | Value |
+|---|---|
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | `sb_secret_...` server-side key |
 
-Upload the following paths into the root of the existing BADMINWOY repository (preserve the folders):
+The adapter also accepts a legacy JWT only if its decoded role is `service_role`. It deliberately rejects `sb_publishable_...` and `anon` keys.
 
-```text
-database/
-  schema.sql
-  verify_schema.sql
-supabase/
-  migrations/
-    20261203173700_initial_badminwoy_schema.sql
-DATABASE_SCHEMA.md
-DATABASE_SETUP.md
-```
+Do not paste either credential into source files, HTML, GitHub, SQL, or this chat. Supabase secret keys bypass RLS. See [`SUPABASE_INTEGRATION.md`](SUPABASE_INTEGRATION.md) and [`SECURITY.md`](SECURITY.md).
 
-Keep the existing four application files (`Code.gs`, `index.html`, `client.html`, `styles.html`) unchanged in this schema-only step. Commit with:
+## Deploy and test
 
-`Add Supabase PostgreSQL schema foundation (57 tables)`
+1. Keep the v26.52.3 Apps Script deployment as rollback.
+2. Replace `Code.gs`, `index.html`, `client.html`, and `styles.html` together with v26.52.4. The CSS file is unchanged but remains part of the release pairing.
+3. Save and deploy a new Web App version using the existing execute-as identity and access rules.
+4. Sign in as an ADMIN and open System Diagnostics.
+5. Run Diagnostics and inspect **Supabase database connectivity**.
 
-## Step 4 — Locate the connection details (do not connect yet)
+If Apps Script requires permission for external requests, run `supabaseReadOnlyConnectionCheck_` once from the Apps Script editor as the project owner and complete the authorization prompt. The function returns only a safe status summary and does not expose the key.
 
-1. In Supabase, open the project **Connect** dialog or **Settings → API Keys**.
-2. Copy the **Project URL**.
-3. Note the **Publishable key** (`sb_publishable_...`) for a browser client only after a complete RLS policy/auth design exists.
-4. A **Secret key** (`sb_secret_...`) is for trusted server-side code only. Never put it in `index.html`, `client.html`, a public GitHub commit, or a browser bundle.
-5. Do not paste credentials into this chat. Keep them in a secure server-side secret store.
+## What a PASS means — and does not mean
 
-Supabase currently recommends publishable/secret keys; legacy `anon` and `service_role` API keys are being phased out. See the official API-key guide linked below.
+The probe sends `GET /rest/v1/members?select=id&limit=0`; it requests zero member rows and performs no writes. PASS confirms that Apps Script can reach the configured Supabase Data API with the configured privileged key and that `public.members` responds. It does not verify all 57 tables, member-specific RLS behavior, the schema's full type compatibility, or data parity.
 
-## Step 5 — Do not switch the app yet
+## Migration work still required
 
-The current source is still a Google Apps Script application. It directly calls spreadsheet services and uses Script Properties, CacheService, LockService, and DriveApp. Creating SQL tables does not rewrite those dependencies.
+Before any application module moves from Sheets to Supabase, implement and test:
 
-A separate, regression-safe backend migration is required before the app can use Supabase. That work must include:
+1. A per-module data-access layer and table allowlist.
+2. User-scoped authorization and RLS policies that do not rely on exposing the service key.
+3. Explicit type normalization for dates, amounts, booleans and identifiers.
+4. Resumable export/import with row counts, duplicate/orphan checks and checksums.
+5. Restricted handling for `Members.PIN` and secret-bearing `Settings.Value` fields.
+6. Google Drive asset migration planning where necessary.
+7. Idempotent writes and concurrency tests.
+8. Shadow reads and full regression on a copy before any production cutover.
 
-1. Database access adapter for reads, inserts, updates, deletes, and transactions/idempotency.
-2. Authentication and role enforcement equivalent to current ADMIN/MEMBER behavior.
-3. Replacement of direct `SpreadsheetApp` paths and diagnostics.
-4. A reviewed migration of 57 sheets, including duplicate/orphan detection and date/number normalization.
-5. File migration plan for Google Drive attachments and product images.
-6. RLS policy tests proving members cannot read or change other members' private/financial data.
-7. Parallel test against a copy of production data before any cutover.
+Do not disable Google Sheets or enable Supabase writes until these tasks pass.
 
-Until those steps pass, Google Sheets remains the source of truth and Supabase tables should remain empty test tables.
+## Official references
 
-## Step 6 — Safe data migration later
-
-When the backend migration is ready:
-
-- Export each existing Google Sheets tab as CSV and import into the matching Supabase table (e.g. `Members` → `members`).
-- The CSV headers match the original source columns; Supabase tables add an independent generated `id` column.
-- First test with a copy, not the live production spreadsheet.
-- Exclude `Members.PIN` unless every value has been verified to be a secure existing hash. Never export raw PINs.
-- Exclude secret values in `Settings`, especially setup keys and API credentials.
-- Compare row counts, IDs, totals, payments, match results, attendance, and EXP/ELO outputs before cutover.
-
-## Official Supabase references
-
-- [Create and manage tables](https://supabase.com/docs/guides/database/tables)
-- [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+- [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+- [Supabase Data REST API](https://supabase.com/docs/guides/api)
+- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Securing the Data API](https://supabase.com/docs/guides/api/securing-your-api)
-- [Database connection methods](https://supabase.com/docs/guides/database/connecting-to-postgres)

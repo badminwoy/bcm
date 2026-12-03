@@ -1,3 +1,16 @@
+# Changelog — BADMINWOY v26.52.4
+
+## v26.52.4 — SUPABASE READ-ONLY BACKEND ADAPTER
+
+- Adds server-side config loading from `SUPABASE_URL` and `SUPABASE_SECRET_KEY` Script Properties.
+- Validates the Supabase project URL and permits only `sb_secret_` or legacy `service_role` keys.
+- Adds a read-only GET adapter and a zero-row `public.members` connectivity probe.
+- Adds Supabase connectivity status to Admin System Diagnostics with PASS, WARNING, FAIL and SKIPPED handling.
+- Keeps the secret key in the Apps Script server runtime; it is never returned to the frontend or logged.
+- Keeps all app data operations on Google Sheets. No Supabase writes, data import, API rerouting, authentication migration, or schema changes.
+
+---
+
 # Changelog — BADMINWOY v26.52.3
 
 ## Community & Navigation Refinement

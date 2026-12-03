@@ -1,5 +1,5 @@
 /**
- * BADMINWOY v26.52.3 — COMMUNITY & NAVIGATION REFINEMENT
+ * BADMINWOY v26.52.4 — SUPABASE READ-ONLY BACKEND ADAPTER
  * Google Apps Script backend — Spreadsheet-backed
  *
  * SETUP:
@@ -18,8 +18,8 @@
 
 const APP = {
   NAME: 'BADMINWOY',
-  VERSION: '26.52.3',
-  BUILD: '26.52.3_COMMUNITY_NAV-01',
+  VERSION: '26.52.4',
+  BUILD: '26.52.4_SUPABASE_READONLY_ADAPTER-01',
   SHEETS: {
     Members: ['MemberID','Name','Username','Email','Phone','JoinDate','Status','Role','PIN','Notes','ProfilePicture','GearRacketBrand','GearRacketModel','GearShoeBrand','GearShoeModel'],
     Sessions: ['SessionID','Date','StartTime','EndTime','DurationHours','Venue','Address','PIC','Sponsor','SponsorID','SponsorExpenseID','SponsorNotes','TransferBankAccountID','CourtCount','CourtPrice','ShuttleQty','ShuttlePieceQty','ShuttlePrice','ShuttleType','ShuttlePcsPerSlop','ShuttleSlopPrice','ShuttleSlopQty','AdminFee','VenueID','ShuttleID','Capacity','Status','Notes','CreatedAt','CompletedAt'],
@@ -8790,6 +8790,110 @@ function readSystemErrorDiagnostics_(spreadsheet) {
   return {recentCount,frontendCount,backendCount,recentRows};
 }
 
+/**
+ * Supabase server-side connection adapter — read-only phase.
+ * Credentials are read only from Script Properties and are never returned,
+ * logged, written into client payloads, or embedded in source files.
+ * The secret key bypasses RLS, so every caller must pass BADMINWOY's own
+ * server-side authorization check before this helper is invoked.
+ */
+function getSupabaseBackendConfig_() {
+  const props = PropertiesService.getScriptProperties();
+  const rawUrl = String(props.getProperty('SUPABASE_URL') || '').trim();
+  const secretKey = String(props.getProperty('SUPABASE_SECRET_KEY') || '').trim();
+  if (!rawUrl || !secretKey) {
+    return {configured:false, status:'SKIPPED', message:'Supabase credentials are not fully configured in Script Properties.', technicalDetail:'Expected SUPABASE_URL and SUPABASE_SECRET_KEY.'};
+  }
+
+  const url = rawUrl.replace(/\/+$/, '');
+  // Restrict server-side fetches to the official Supabase project host pattern.
+  // This prevents a Script Property typo from turning the adapter into an SSRF proxy.
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
+    return {configured:true, invalid:true, status:'FAIL', message:'SUPABASE_URL is not a valid HTTPS Supabase project URL.', technicalDetail:'Use the exact https://<project-ref>.supabase.co Project URL; do not include /rest/v1 or another path.'};
+  }
+
+  let keyType = '';
+  if (secretKey.indexOf('sb_secret_') === 0) {
+    keyType = 'secret';
+  } else if (secretKey.indexOf('eyJ') === 0) {
+    // Compatibility for an existing legacy service_role JWT only.
+    // Do not accept anon/authenticated JWTs for this privileged server adapter.
+    try {
+      const parts = secretKey.split('.');
+      if (parts.length !== 3) throw new Error('Invalid token segments');
+      const payload = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[1])).getDataAsString());
+      if (String(payload.role || '') !== 'service_role') throw new Error('Not a service_role key');
+      keyType = 'legacy_service_role';
+    } catch (error) {
+      return {configured:true, invalid:true, status:'FAIL', message:'SUPABASE_SECRET_KEY is not a supported server-side secret key.', technicalDetail:'Use an sb_secret_ key or a legacy service_role JWT. Publishable/anon keys are not accepted.'};
+    }
+  } else {
+    return {configured:true, invalid:true, status:'FAIL', message:'SUPABASE_SECRET_KEY has an unsupported key format.', technicalDetail:'Use an sb_secret_ key or a legacy service_role JWT. Never use a publishable/anon key here.'};
+  }
+
+  return {configured:true, url:url, secretKey:secretKey, keyType:keyType};
+}
+
+/**
+ * Narrow read-only Data API helper. This first integration stage intentionally
+ * permits GET only; no POST/PATCH/DELETE path exists in this release.
+ */
+function supabaseRestGet_(tableName, queryString) {
+  const table = String(tableName || '').trim();
+  if (!/^[a-z][a-z0-9_]{0,62}$/.test(table)) throw new Error('Invalid Supabase table identifier.');
+  const query = String(queryString || '').trim();
+  if (!query || query.charAt(0) !== '?' || /[\r\n#]/.test(query)) throw new Error('Invalid Supabase read query.');
+
+  const config = getSupabaseBackendConfig_();
+  if (!config.configured || config.invalid) throw new Error(config.message || 'Supabase server credentials are unavailable.');
+  const headers = {apikey:config.secretKey, Accept:'application/json', Prefer:'count=none'};
+  // New sb_secret_ keys are API keys, not JWTs: send them only in `apikey`.
+  // The legacy service_role key remains a JWT and also needs Authorization.
+  if (config.keyType === 'legacy_service_role') headers.Authorization = 'Bearer ' + config.secretKey;
+
+  const endpoint = config.url + '/rest/v1/' + encodeURIComponent(table) + query;
+  return UrlFetchApp.fetch(endpoint, {
+    method:'get',
+    headers:headers,
+    muteHttpExceptions:true,
+    followRedirects:false,
+    validateHttpsCertificates:true,
+    timeoutSeconds:20
+  });
+}
+
+/**
+ * Probes connectivity without reading application rows: `limit=0` returns no
+ * member records. A PASS confirms the Data API key and public.members endpoint,
+ * not full 57-table parity, RLS policy design, or production data migration.
+ */
+function supabaseReadOnlyConnectionCheck_() {
+  const checkedAt = new Date().toISOString();
+  const config = getSupabaseBackendConfig_();
+  if (!config.configured || config.invalid) {
+    return {status:config.status || 'SKIPPED', message:config.message, technicalDetail:config.technicalDetail || '', httpStatus:null, checkedAt:checkedAt, rowsRequested:0};
+  }
+  try {
+    const response = supabaseRestGet_('members', '?select=id&limit=0');
+    const httpStatus = Number(response.getResponseCode());
+    if (httpStatus === 200) {
+      return {status:'PASS', message:'Supabase Data API connection is healthy and the public.members endpoint responded.', technicalDetail:'Read-only probe: GET /rest/v1/members?select=id&limit=0. No member rows were requested or changed.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    }
+    if (httpStatus === 401 || httpStatus === 403) {
+      return {status:'FAIL', message:'Supabase rejected the configured backend key or denied access to public.members.', technicalDetail:'HTTP ' + httpStatus + '. Check the key type, key status, Data API access and service_role grants. The key value is not displayed.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    }
+    if (httpStatus === 404) {
+      return {status:'FAIL', message:'Supabase could not find the public.members Data API resource.', technicalDetail:'HTTP 404. Confirm the schema migration ran successfully and the public schema is exposed through the Data API.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    }
+    if (httpStatus === 429 || httpStatus >= 500) {
+      return {status:'WARNING', message:'Supabase is temporarily unavailable or rate-limiting the read-only probe.', technicalDetail:'HTTP ' + httpStatus + '. Retry after checking the Supabase project status and API logs.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+    }
+    return {status:'FAIL', message:'Supabase returned an unexpected response to the read-only connection probe.', technicalDetail:'HTTP ' + httpStatus + '. Inspect the Supabase API logs; response bodies and credentials are intentionally not exposed in Diagnostics.', httpStatus:httpStatus, checkedAt:checkedAt, rowsRequested:0};
+  } catch (error) {
+    return {status:'WARNING', message:'The Supabase connection probe could not complete.', technicalDetail:String(error && error.message || error || 'Network or UrlFetchApp error').slice(0,300), httpStatus:null, checkedAt:checkedAt, rowsRequested:0};
+  }
+}
+
 function apiAdminGetSystemHealth(token) {
   requireAdmin_(token);
   try {
@@ -8809,7 +8913,7 @@ function buildAdminSystemHealthReport_() {
     const label=String(name||'Diagnostic check'),legacyStatus=String(status||'INFO').toUpperCase();
     const statusMap={OK:'PASS',HEALTHY:'PASS',PASS:'PASS',CRITICAL:'FAIL',FAIL:'FAIL',WARNING:'WARNING',SKIPPED:'SKIPPED',INFO:'INFO'};
     const normalizedStatus=statusMap[legacyStatus]||'INFO';
-    const category=/sheet|header|primary key|member records|duplicate/i.test(label)?'Database integrity':/administrator|account|permission|auth/i.test(label)?'Authentication & access':/backup|drive/i.test(label)?'Backup & storage':/api|backend/i.test(label)?'Backend & API':/timezone|configuration/i.test(label)?'Configuration':/chess|game|match/i.test(label)?'Game services':/attendance|session/i.test(label)?'Sessions & attendance':/merchandise|product|catalog/i.test(label)?'Merchandise':/error|runtime|diagnostic/i.test(label)?'Application health':'Application health';
+    const category=/supabase|database connectivity/i.test(label)?'External database':/sheet|header|primary key|member records|duplicate/i.test(label)?'Database integrity':/administrator|account|permission|auth/i.test(label)?'Authentication & access':/backup|drive/i.test(label)?'Backup & storage':/api|backend/i.test(label)?'Backend & API':/timezone|configuration/i.test(label)?'Configuration':/chess|game|match/i.test(label)?'Game services':/attendance|session/i.test(label)?'Sessions & attendance':/merchandise|product|catalog/i.test(label)?'Merchandise':/error|runtime|diagnostic/i.test(label)?'Application health':'Application health';
     const detailText=String(detail||'');
     const severity=normalizedStatus==='FAIL'?'critical':normalizedStatus==='WARNING'?'medium':normalizedStatus==='SKIPPED'||normalizedStatus==='INFO'?'info':'low';
     const slug=label.toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,42)||'CHECK';
@@ -8911,6 +9015,20 @@ function buildAdminSystemHealthReport_() {
   try{scriptTimezone=Session.getScriptTimeZone();clubTimezone=String(readDiagnosticSetting_(ss,'TIMEZONE','Asia/Jakarta')||'Asia/Jakarta');if(scriptTimezone!==clubTimezone){warnings.push('Apps Script project timezone ('+scriptTimezone+') differs from club timezone ('+clubTimezone+'). Daily backup trigger time follows the project timezone.');recordCheck_('Timezone configuration','WARNING','Apps Script: '+scriptTimezone+' · Club: '+clubTimezone+'. Daily backup trigger time follows the project timezone.');}else recordCheck_('Timezone configuration','OK','Apps Script and club timezone: '+scriptTimezone+'.');}
   catch(error){warnings.push('Timezone settings could not be checked: '+String(error.message||error));recordCheck_('Timezone configuration','WARNING',error.message);}
 
+  // Supabase is an optional staged target at this point; Google Sheets remains the active production store.
+  // This check is intentionally read-only and does not make application data calls to Supabase.
+  let supabaseConnectivity={status:'SKIPPED',message:'Supabase connectivity check did not run.',technicalDetail:'',httpStatus:null,checkedAt:new Date().toISOString(),rowsRequested:0};
+  try{
+    supabaseConnectivity=supabaseReadOnlyConnectionCheck_();
+    const supabaseDetail=String(supabaseConnectivity.message||'')+(supabaseConnectivity.technicalDetail?' '+supabaseConnectivity.technicalDetail:'');
+    recordCheck_('Supabase database connectivity',supabaseConnectivity.status,supabaseDetail);
+    if(supabaseConnectivity.status==='FAIL'||supabaseConnectivity.status==='WARNING')warnings.push('Staged Supabase database connection needs attention: '+String(supabaseConnectivity.message||supabaseConnectivity.status)+'. Google Sheets remains the active production data source.');
+  }catch(supabaseError){
+    supabaseConnectivity={status:'WARNING',message:'The Supabase diagnostic check could not complete safely.',technicalDetail:String(supabaseError&&supabaseError.message||supabaseError).slice(0,300),httpStatus:null,checkedAt:new Date().toISOString(),rowsRequested:0};
+    recordCheck_('Supabase database connectivity','WARNING',supabaseConnectivity.message+' '+supabaseConnectivity.technicalDetail);
+    warnings.push('Staged Supabase database diagnostic could not complete. Google Sheets remains the active production data source.');
+  }
+
   if(nameSet.has('Merchandise')){
     try{
       const products=readDiagnosticObjects_(ss,'Merchandise').filter(p=>String(p.ProductID||'').trim());
@@ -8951,7 +9069,7 @@ function buildAdminSystemHealthReport_() {
   const summary={total:checks.length,PASS:0,WARNING:0,FAIL:0,SKIPPED:0,INFO:0};
   checks.forEach(check=>{if(Object.prototype.hasOwnProperty.call(summary,check.status))summary[check.status]++;});
   const standardStatus=summary.FAIL?'FAIL':(summary.WARNING?'WARNING':(summary.PASS?'PASS':'INFO'));
-  return {success:true,health:{status,standardStatus,version:APP.VERSION,build:APP.BUILD,spreadsheetName:ss.getName(),spreadsheetId:ss.getId(),sheetCount:names.length,rowCounts,missingSheets:missing,missingHeaders,activeMembers:members.length,activeAdmins:admins.length,duplicateKeys,duplicateUsernames,duplicateEmails,chessRoomCounts,expiredChessRooms,recentErrors:errorDiagnostics.recentCount,frontendErrors:errorDiagnostics.frontendCount,backendErrors:errorDiagnostics.backendCount,recentErrorRows:errorDiagnostics.recentRows,backupCount,backupTriggerEnabled:backupTrigger,driveAccess,lastBackupAt:lastBackup,lastBackupAgeHours:backupAgeHours,lastBackupIntegrity,scriptTimezone,clubTimezone,unavailableApis,warnings:warningsAll,criticalIssues:critical,checkedAt:new Date().toISOString(),extraSheets:extra.filter(x=>nameSet.has(x)),diagnosticChecks:checks,summary,durationMs:Date.now()-startedAt}};
+  return {success:true,health:{status,standardStatus,version:APP.VERSION,build:APP.BUILD,spreadsheetName:ss.getName(),spreadsheetId:ss.getId(),sheetCount:names.length,rowCounts,missingSheets:missing,missingHeaders,activeMembers:members.length,activeAdmins:admins.length,duplicateKeys,duplicateUsernames,duplicateEmails,chessRoomCounts,expiredChessRooms,recentErrors:errorDiagnostics.recentCount,frontendErrors:errorDiagnostics.frontendCount,backendErrors:errorDiagnostics.backendCount,recentErrorRows:errorDiagnostics.recentRows,backupCount,backupTriggerEnabled:backupTrigger,driveAccess,lastBackupAt:lastBackup,lastBackupAgeHours:backupAgeHours,lastBackupIntegrity,scriptTimezone,clubTimezone,supabaseConnectivity,unavailableApis,warnings:warningsAll,criticalIssues:critical,checkedAt:new Date().toISOString(),extraSheets:extra.filter(x=>nameSet.has(x)),diagnosticChecks:checks,summary,durationMs:Date.now()-startedAt}};
 }
 function authorizeBadminwoyV280() {
   // Run once from Apps Script Editor as the deployment owner to grant required

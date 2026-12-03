@@ -1270,7 +1270,7 @@ function syncSharedBrandLogo_(){
   targets.forEach(img=>{if(!img.hasAttribute('src')||img.getAttribute('src')==='')img.src=source.src;});
 }
 syncSharedBrandLogo_();
-const APP_RELEASE='26.52.3';
+const APP_RELEASE='26.52.4';
 let FINANCE_STATEMENT_MEMBER_ID='';
 let DATA=null, PAGE='dashboard', FILTER='ALL', AUTH_TOKEN='';
 let MATCH_POINT_SEQUENCE=[];
@@ -1319,7 +1319,7 @@ async function sendCommunitySticker_(stickerId){const sticker=COMMUNITY_STICKERS
 let APP_TIME_ZONE='Asia/Jakarta';
 const $=id=>document.getElementById(id);
 const FRONTEND_BUILD_VERSION=APP_RELEASE;
-const FRONTEND_BUILD_SIGNATURE='26.52.3_COMMUNITY_NAV-01';
+const FRONTEND_BUILD_SIGNATURE='26.52.4_SUPABASE_READONLY_ADAPTER-01';
 const BWF_RANKING_DISCIPLINES_=['MD','WD','XD','MS','WS'];
 const BWF_RANKING_SOURCE_URL_='https://bwfbadminton.com/rankings/';
 let DASHBOARD_BWF_RANKINGS_={};let DASHBOARD_BWF_DISCIPLINE_='MD';
@@ -5975,6 +5975,7 @@ function about(){
     ['Club Management · Admin only','Admins manage members, sessions, attendance check-in, venues, equipment and club records.']
   ];
   const history=[
+    ['v26.52.4','SUPABASE READ-ONLY BACKEND ADAPTER: reads SUPABASE_URL and SUPABASE_SECRET_KEY from Script Properties; validates the project URL and accepts only a Supabase secret key or legacy service_role key; adds an Admin-gated, read-only zero-row probe against public.members to System Diagnostics; keeps all existing reads/writes on Google Sheets and introduces no data migration or write path to Supabase.'],
     ['v26.52.3','COMMUNITY & NAVIGATION REFINEMENT: Admin-only Post Type selector supports Regular Post and ADMIN ANNOUNCEMENT; server enforces admin-only announcement publishing and stores the post type in a non-destructively appended ClubFeedPosts column; all feed surfaces display the announcement badge; desktop sidebar remains sticky during document scrolling with an independently scrollable menu; Community hub/feed/composer use the full content width aligned with the page heading; My Profile Timeline tab and its unused wall preload are removed while About becomes the default; initial post-login hydration spinner rotation and progress-bar shimmer are restored.'],
     ['v26.52.2','PREMIUM MOTION SYSTEM: adds consistent motion tokens and easing; activates the existing page-enter hook with lightweight page transitions and restrained stagger; refines modal, mobile navigation sheet, chat panel, notification panel, profile menu and toast entrances; adds subtle control, tab, card, progress and merchandise image transitions; respects prefers-reduced-motion while keeping essential loading status visible. CSS-only motion enhancement; no API, navigation action, scoring, finance, attendance, data schema or business-rule changes.'],
     ['v26.52.1','STABILITY & DIAGNOSTICS HARDENING: restores the Merchandise navigation route; treats the Merchandise catalog sheet as intentionally lazy-created; introduces normalized PASS/WARNING/FAIL/SKIPPED/INFO diagnostic records while preserving legacy fields; adds a structured fallback when the diagnostics engine fails; improves per-check status accuracy and read-only Merchandise row validation; explicitly marks unimplemented domain/browser checks as SKIPPED. Aligns the Diagnostics client timeout with the shared RPC timeout. No production sheet schema or member, match, EXP, ELO, attendance or finance calculations are changed.'],
