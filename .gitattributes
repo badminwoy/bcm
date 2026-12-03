@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.gs linguist-language=JavaScript
+*.html linguist-language=HTML
+*.md text eol=lf
+*.json text eol=lf

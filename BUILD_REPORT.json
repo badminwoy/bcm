@@ -1,0 +1,72 @@
+{
+  "release": "BADMINWOY v26.52.3",
+  "build_signature": "26.52.3_COMMUNITY_NAV-01",
+  "source_baseline": "BADMINWOY v26.52.2 PREMIUM MOTION SYSTEM; all prior source ZIPs preserved untouched.",
+  "scope": "Admin-controlled Club Feed post classification, sticky desktop sidebar, full-width Community page, My Profile Timeline removal and initial hydration progress motion.",
+  "changes": [
+    "Adds ADMIN-only Post Type selector with Regular Post and ADMIN ANNOUNCEMENT options in Share a club update.",
+    "Enforces ADMIN_ANNOUNCEMENT role authorization on the server; members cannot create announcements through a forged API request.",
+    "Appends PostType to ClubFeedPosts using existing non-destructive schema extension behavior; legacy records default to regular post presentation.",
+    "Displays the ADMIN ANNOUNCEMENT badge on Community, dashboard and full-feed post cards; includes post type in render cache keys.",
+    "Makes the desktop sidebar sticky with an independently scrollable navigation list; mobile navigation is unchanged.",
+    "Removes Community hub and feed max-width constraints so content aligns to the full page-title frame.",
+    "Removes the My Profile Timeline tab and panel; About becomes the default profile tab and profile wall preload is no longer run.",
+    "Restores rotation of the initial hydration spinner and shimmer across the progress fill, with reduced-motion support.",
+    "Preserves legacy media API signature; adds a new typed versioned endpoint for the composer."
+  ],
+  "checks": {
+    "Code.gs_syntax": "PASS (Node.js v22 syntax parser)",
+    "client.html_syntax": "PASS (Node.js v22 syntax parser)",
+    "styles.html_syntax": "PASS (Node.js v22 syntax parser)",
+    "backend_frontend_version_pairing": "PASS (26.52.3 / 26.52.3_COMMUNITY_NAV-01)",
+    "frontend_literal_api_pairing": "PASS (166 literal frontend RPC calls matched to backend function declarations)",
+    "backend_function_declarations": "PASS (539 declarations; no duplicate names)",
+    "server_api_function_count": "INFO (200 declared api* functions)",
+    "admin_post_type_ui": "PASS (mocked rendering: selector present for ADMIN and absent for MEMBER)",
+    "announcement_authorization": "PASS (mocked backend: ADMIN accepted; MEMBER announcement request rejected before write)",
+    "legacy_media_api_contract": "PASS (original 4-argument API remains and defaults to POST in mocked backend test)",
+    "post_type_persistence_contract": "PASS (manual, typed and automatic-match Club Feed writers set PostType)",
+    "club_feed_schema_extension": "PASS (PostType appended via existing non-destructive ensureClubSheet_ header extension)",
+    "feed_announcement_rendering": "PASS (badge included in feed-card and post-detail templates; PostType included in feed render cache keys)",
+    "desktop_sticky_sidebar_css": "PASS (sticky sidebar and independently scrollable nav rules present; browser behavior not live-tested)",
+    "community_full_width_css": "PASS (Community hub, composer, toolbar, metadata and timeline width constraints overridden)",
+    "profile_timeline_removal": "PASS (Timeline tab/panel removed; About is default; six tabs map to six panels)",
+    "static_index_ids": "PASS (135 unique IDs; no duplicates)",
+    "new_motion_css_parse": "PASS (20 new top-level CSS rules parsed by tinycss2)",
+    "hydration_motion": "PASS (initial loading spinner rotation and progress shimmer CSS present; reduced-motion override present)",
+    "sha256_manifest": "PASS (9 files verified; manifest self-excluded by convention)",
+    "release_zip_integrity": "PASS (ZipFile.testzip and all embedded SHA-256 entries verified)",
+    "release_file_count": "PASS (10 required files present)"
+  },
+  "not_tested": [
+    "Live Apps Script deployment and real Google Sheets schema extension/write behavior",
+    "Live ADMIN and MEMBER accounts, session validation, and malicious RPC request against the deployed service; role gate tested with isolated mocked services only",
+    "Desktop browser verification that sidebar remains sticky throughout long document scroll and nav scroll area remains reachable",
+    "Desktop/tablet/mobile visual test that the Community title, composer and feed align to the full content frame",
+    "Live My Profile tab switching and image/statistics/athlete journey/Kudos/membership workflows",
+    "Visual confirmation of initial post-login rotation and progress shimmer, including actual browser frame-rate",
+    "Full live regression of login/logout, account switching, sessions, attendance, referee scoring, match save, EXP/ELO, finance, community, notifications, academy, arcade and merchandise",
+    "Physical touch device, narrow viewport, and real operating-system reduced-motion behavior"
+  ],
+  "files": [
+    "Code.gs",
+    "index.html",
+    "client.html",
+    "styles.html",
+    "BUILD_REPORT.json",
+    "README.txt",
+    "SHA256SUMS.txt",
+    "CHANGELOG.md",
+    "QA_REPORT.md",
+    "ROLLBACK.md"
+  ],
+  "metrics": {
+    "frontend_literal_api_calls": 166,
+    "backend_api_functions": 200,
+    "backend_function_declarations": 539,
+    "profile_tabs": 6,
+    "profile_panels": 6,
+    "static_index_ids": 135,
+    "new_css_top_level_rules": 20
+  }
+}

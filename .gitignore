@@ -1,0 +1,29 @@
+# Google Apps Script local project binding and authentication
+.clasp.json
+.clasprc.json
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and local tooling
+node_modules/
+.vendor/
+.cache/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local backups and generated release archives
+*.zip
+*.bak
+*.tmp
+
+# Local editor settings
+.vscode/
+.idea/
