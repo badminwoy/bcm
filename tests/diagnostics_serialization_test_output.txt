@@ -1,0 +1,12 @@
+PASS: nested Date becomes an ISO string
+PASS: Date inside nested arrays becomes an ISO string
+PASS: non-finite numbers become null
+PASS: undefined object properties are omitted
+PASS: circular references are made RPC-safe
+PASS: SystemErrors DateTime is normalized before RPC response
+PASS: normalized SystemErrors timestamp remains parseable
+PASS: canonical server envelope is accepted
+PASS: legacy direct health payload is accepted safely
+PASS: JSON-string health envelope is parsed
+PASS: unexpected payload receives an actionable contract-mismatch error
+All Diagnostics serialization regression tests passed.

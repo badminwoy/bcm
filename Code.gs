@@ -1,5 +1,5 @@
 /**
- * BADMINWOY v26.53.0 — SUPABASE MEMBERS SHADOW READ
+ * BADMINWOY v26.53.1 — MEMBERS MIGRATION PREFLIGHT
  * Google Apps Script backend — Spreadsheet-backed
  *
  * SETUP:
@@ -18,8 +18,8 @@
 
 const APP = {
   NAME: 'BADMINWOY',
-  VERSION: '26.53.0',
-  BUILD: '26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01',
+  VERSION: '26.53.1',
+  BUILD: '26.53.1_MEMBERS_MIGRATION_PREFLIGHT-01',
   SHEETS: {
     Members: ['MemberID','Name','Username','Email','Phone','JoinDate','Status','Role','PIN','Notes','ProfilePicture','GearRacketBrand','GearRacketModel','GearShoeBrand','GearShoeModel'],
     Sessions: ['SessionID','Date','StartTime','EndTime','DurationHours','Venue','Address','PIC','Sponsor','SponsorID','SponsorExpenseID','SponsorNotes','TransferBankAccountID','CourtCount','CourtPrice','ShuttleQty','ShuttlePieceQty','ShuttlePrice','ShuttleType','ShuttlePcsPerSlop','ShuttleSlopPrice','ShuttleSlopQty','AdminFee','VenueID','ShuttleID','Capacity','Status','Notes','CreatedAt','CompletedAt'],
@@ -511,7 +511,7 @@ function apiAdminSaveBwfWorldRanking(payload,token){
   return {success:true,discipline,rankingDate,source,count:10};
 }
 
-function apiGetBuildInfo() { const release=getReleaseManifest_(); return {success:true, name:release.name, version:release.version, build:release.build, dataApis:['apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap'], activityApis:['apiGetMemberActivity'], socialApis:['apiGetClubStories','apiCheckClubStoriesHealth','apiGetClubStoryImage','apiUploadClubStoryImage','apiCreateClubStory','apiDeleteClubStory','apiViewClubStory','apiToggleClubStoryReaction','apiGetMemberKudos','apiGiveMemberKudos','apiGetMyKudosCollection','apiReplyToMemberKudos'], memberActivityInAppData:true, activityEndpointAvailable:typeof apiGetMemberActivity==='function', timezone:'Asia/Jakarta', liveScoreApis:['apiGetLiveGameDayScores'], gameDayFinalizeApis:['apiAdminFinalizeGameMatch'], directMessageApis:['apiOpenDirectConversationV274','apiOpenDirectConversation','apiGetDirectConversations','apiGetDirectMessages','apiSendDirectMessage','apiMarkDirectMessagesRead'], arcadeApis:['apiGetArcadeLeaderboard','apiSubmitArcadeScore','apiChessCreateRoom','apiChessJoinRoom','apiChessGetRoom','apiChessSubmitMove','apiChessLeaveRoom'], stabilityApis:['apiAdminSendPaymentReminder','apiGetPlayerDevelopmentInsights','apiGetClubPerformanceIntelligence'],developmentAutomationApis:['apiGetMyDevelopmentReminderPreferences','apiSaveMyDevelopmentReminderPreferences'],coachingOpsApis:['apiAdminGetCoachSessionOperations','apiAdminSaveCoachSessionPlan','apiAdminApproveCoachSessionPlan','apiAdminReopenCoachSessionPlan','apiAdminRecordCoachSessionDrill','apiAdminSaveCoachSessionReview'],coachingIntelligenceApis:['apiAdminGetClubCoachingIntelligence'],coachingCycleApis:['apiAdminGetCoachingCycleHub','apiAdminSaveCoachingCycle','apiAdminSetCoachingCycleStatus','apiAdminGetCoachingCyclePlayerOutcomes','apiAdminSaveCoachingCyclePlayerFeedback','apiGetMyCoachingDevelopmentHistory','apiAdminGetAnnualCoachingOutcomes','apiAdminGetClubDevelopmentIntelligence'], seasonApis:['apiGetSeasonLeague','apiAdminCreateSeason','apiAdminSetSeasonStatus'], systemApis:['apiGetPublicBootstrap','apiCompleteInitialSetup','apiAdminGetSystemHealth','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiAdminEnableDailyBackup','apiReportClientError','apiAdminUpdateBranding'], musicApis:['apiGetCommunityMusicPlaylist','apiAdminGetCommunityMusicPlaylist','apiAdminSaveCommunityMusicPlaylist','apiAdminUploadCommunityMusicTrack','apiGetCommunityMusicAudio'], rankingApis:['apiGetBwfWorldRankings','apiAdminSaveBwfWorldRanking'],merchandiseApis:['apiGetMerchandiseCatalog','apiGetMerchandiseImage','apiAdminUploadMerchandiseImage','apiAdminSaveMerchandiseProduct','apiAdminDeleteMerchandiseProduct'], aiApis:['apiGetBadminwoyAIStatus','apiAskBadminwoyAI','apiGetBadminwoyAIResult','apiCancelBadminwoyAIJob']}; }
+function apiGetBuildInfo() { const release=getReleaseManifest_(); return {success:true, name:release.name, version:release.version, build:release.build, dataApis:['apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap'], activityApis:['apiGetMemberActivity'], socialApis:['apiGetClubStories','apiCheckClubStoriesHealth','apiGetClubStoryImage','apiUploadClubStoryImage','apiCreateClubStory','apiDeleteClubStory','apiViewClubStory','apiToggleClubStoryReaction','apiGetMemberKudos','apiGiveMemberKudos','apiGetMyKudosCollection','apiReplyToMemberKudos'], memberActivityInAppData:true, activityEndpointAvailable:typeof apiGetMemberActivity==='function', timezone:'Asia/Jakarta', liveScoreApis:['apiGetLiveGameDayScores'], gameDayFinalizeApis:['apiAdminFinalizeGameMatch'], directMessageApis:['apiOpenDirectConversationV274','apiOpenDirectConversation','apiGetDirectConversations','apiGetDirectMessages','apiSendDirectMessage','apiMarkDirectMessagesRead'], arcadeApis:['apiGetArcadeLeaderboard','apiSubmitArcadeScore','apiChessCreateRoom','apiChessJoinRoom','apiChessGetRoom','apiChessSubmitMove','apiChessLeaveRoom'], stabilityApis:['apiAdminSendPaymentReminder','apiGetPlayerDevelopmentInsights','apiGetClubPerformanceIntelligence'],developmentAutomationApis:['apiGetMyDevelopmentReminderPreferences','apiSaveMyDevelopmentReminderPreferences'],coachingOpsApis:['apiAdminGetCoachSessionOperations','apiAdminSaveCoachSessionPlan','apiAdminApproveCoachSessionPlan','apiAdminReopenCoachSessionPlan','apiAdminRecordCoachSessionDrill','apiAdminSaveCoachSessionReview'],coachingIntelligenceApis:['apiAdminGetClubCoachingIntelligence'],coachingCycleApis:['apiAdminGetCoachingCycleHub','apiAdminSaveCoachingCycle','apiAdminSetCoachingCycleStatus','apiAdminGetCoachingCyclePlayerOutcomes','apiAdminSaveCoachingCyclePlayerFeedback','apiGetMyCoachingDevelopmentHistory','apiAdminGetAnnualCoachingOutcomes','apiAdminGetClubDevelopmentIntelligence'], seasonApis:['apiGetSeasonLeague','apiAdminCreateSeason','apiAdminSetSeasonStatus'], systemApis:['apiGetPublicBootstrap','apiCompleteInitialSetup','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiAdminEnableDailyBackup','apiReportClientError','apiAdminUpdateBranding'], musicApis:['apiGetCommunityMusicPlaylist','apiAdminGetCommunityMusicPlaylist','apiAdminSaveCommunityMusicPlaylist','apiAdminUploadCommunityMusicTrack','apiGetCommunityMusicAudio'], rankingApis:['apiGetBwfWorldRankings','apiAdminSaveBwfWorldRanking'],merchandiseApis:['apiGetMerchandiseCatalog','apiGetMerchandiseImage','apiAdminUploadMerchandiseImage','apiAdminSaveMerchandiseProduct','apiAdminDeleteMerchandiseProduct'], aiApis:['apiGetBadminwoyAIStatus','apiAskBadminwoyAI','apiGetBadminwoyAIResult','apiCancelBadminwoyAIJob']}; }
 
 function loginAttemptCacheKey_(scope, value) {
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value || ''), Utilities.Charset.UTF_8);
@@ -8993,6 +8993,166 @@ function supabaseReadOnlyConnectionCheck_() {
   return supabaseReadOnlyMembersCount_();
 }
 
+/**
+ * Members migration preflight. This is a read-only dry-run and deliberately
+ * returns counts/checksums only; member values (including PINs and contact
+ * details) never leave the Apps Script server.
+ */
+function membersMigrationCellValue_(field, value) {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : '';
+  if (field === 'PIN' && typeof value === 'number') return normalizePin_(value);
+  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+  return String(value);
+}
+function membersMigrationDuplicateSummary_(rows, field, activeOnly) {
+  const counts = new Map();
+  (rows || []).forEach(row => {
+    if (activeOnly && String(row.Status || '').trim().toUpperCase() !== 'ACTIVE') return;
+    let value = String(row[field] == null ? '' : row[field]).trim();
+    if (!value) return;
+    if (field === 'Username' || field === 'Email') value = value.toLowerCase();
+    counts.set(value, (counts.get(value) || 0) + 1);
+  });
+  let groups = 0, extraRows = 0;
+  counts.forEach(count => { if (count > 1) { groups++; extraRows += count - 1; } });
+  return {groups:groups, extraRows:extraRows};
+}
+function membersMigrationHmacFingerprint_(rows, fields, config) {
+  const props = PropertiesService.getScriptProperties();
+  // Prefer the existing application PIN pepper; fall back to the server-only
+  // Supabase secret when the pepper has not been created yet. The key is never
+  // returned, logged, or used in a client-side computation.
+  const pinPepper = String(props.getProperty('BWY_PIN_PEPPER') || '').trim();
+  const hmacKey = pinPepper || String(config && config.secretKey || '').trim();
+  if (!hmacKey) return {status:'UNAVAILABLE', algorithm:'HMAC-SHA256', value:'', keySource:'NONE'};
+  const normalizedRows = (rows || []).map(row => fields.map(field => membersMigrationCellValue_(field, row[field])));
+  normalizedRows.sort((a,b) => String(a[0]).localeCompare(String(b[0])) || JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const payload = JSON.stringify({table:'public.members', fields:fields, rows:normalizedRows});
+  const digest = Utilities.computeHmacSha256Signature(payload, hmacKey, Utilities.Charset.UTF_8);
+  const hex = digest.map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
+  return {status:'READY', algorithm:'HMAC-SHA256', value:hex, keySource:pinPepper ? 'BWY_PIN_PEPPER' : 'SUPABASE_SECRET_KEY'};
+}
+function buildMembersMigrationPreflight_() {
+  const checkedAt = new Date().toISOString();
+  const ss = getSS_();
+  const sheet = ss.getSheetByName('Members');
+  const blockers = [], warnings = [];
+  if (!sheet) {
+    return {status:'BLOCKED', checkedAt:checkedAt, sourceSheet:'Members', targetTable:'public.members', sourceRows:0, candidateRows:0, writesPerformed:0, recordsReturnedToClient:0, blockers:['The Members source sheet is missing.'], warnings:[], preflightReady:false, importEnabled:false};
+  }
+
+  const width = Math.max(1, sheet.getLastColumn());
+  const rawHeaders = sheet.getRange(1, 1, 1, width).getValues()[0];
+  const canonicalHeaders = rawHeaders.map(header => canonicalHeader_('Members', header));
+  const requiredFields = APP.SHEETS.Members.slice();
+  const missingHeaders = requiredFields.filter(field => canonicalHeaders.indexOf(field) < 0);
+  const expectedFieldSet = new Set(requiredFields);
+  const unexpectedHeaders = Array.from(new Set(rawHeaders.map(header => String(header == null ? '' : header).trim()).filter(Boolean).filter(header => !expectedFieldSet.has(canonicalHeader_('Members', header)))));
+  const sourceRows = readDiagnosticObjects_(ss, 'Members');
+  const candidates = sourceRows.filter(row => normalizeId_(row.MemberID));
+  const activeRows = candidates.filter(row => String(row.Status || '').trim().toUpperCase() === 'ACTIVE');
+  const missingMemberIdRows = sourceRows.length - candidates.length;
+  const duplicateMemberIds = membersMigrationDuplicateSummary_(candidates, 'MemberID', false);
+  const duplicateUsernames = membersMigrationDuplicateSummary_(activeRows, 'Username', false);
+  const duplicateEmails = membersMigrationDuplicateSummary_(activeRows, 'Email', false);
+
+  const missingValues = {Name:0, Username:0, Email:0, Status:0, Role:0, PIN:0};
+  let legacyPlaintextPins = 0, hmacPins = 0, legacySha256Pins = 0, invalidPins = 0;
+  let activeRowsMissingLoginIdentifier = 0, activeRowsMissingPin = 0;
+  candidates.forEach(row => {
+    Object.keys(missingValues).forEach(field => {
+      if (!String(row[field] == null ? '' : row[field]).trim()) missingValues[field]++;
+    });
+    const username = String(row.Username || '').trim(), email = String(row.Email || '').trim();
+    const active = String(row.Status || '').trim().toUpperCase() === 'ACTIVE';
+    if (active && !username && !email) activeRowsMissingLoginIdentifier++;
+    const rawPin = row.PIN;
+    const pin = String(rawPin == null ? '' : rawPin).trim();
+    if (!pin) { if (active) activeRowsMissingPin++; }
+    else if (isHashedPin_(pin)) {
+      if (pin.indexOf('HMACSHA256$') === 0) hmacPins++;
+      else legacySha256Pins++;
+    } else if (/^\d{6}$/.test(normalizePin_(rawPin))) legacyPlaintextPins++;
+    else invalidPins++;
+  });
+
+  if (missingHeaders.length) blockers.push('Missing required Members headers: ' + missingHeaders.join(', ') + '.');
+  if (unexpectedHeaders.length) blockers.push('Unmapped Members column(s) need an explicit migration mapping: ' + unexpectedHeaders.join(', ') + '.');
+  if (!sourceRows.length) blockers.push('The Members sheet contains no source records.');
+  if (missingMemberIdRows) blockers.push(missingMemberIdRows + ' source row(s) have no MemberID.');
+  if (duplicateMemberIds.groups) blockers.push(duplicateMemberIds.groups + ' duplicate MemberID group(s) (' + duplicateMemberIds.extraRows + ' extra row(s)).');
+  if (duplicateUsernames.groups) blockers.push(duplicateUsernames.groups + ' duplicate active username group(s).');
+  if (duplicateEmails.groups) blockers.push(duplicateEmails.groups + ' duplicate active email group(s).');
+  if (activeRowsMissingLoginIdentifier) blockers.push(activeRowsMissingLoginIdentifier + ' active member row(s) have neither Username nor Email.');
+  if (activeRowsMissingPin) blockers.push(activeRowsMissingPin + ' active member row(s) have no PIN.');
+  if (invalidPins) blockers.push(invalidPins + ' member row(s) have a PIN value that cannot be safely normalized.');
+  if (hmacPins && !String(PropertiesService.getScriptProperties().getProperty('BWY_PIN_PEPPER') || '').trim()) blockers.push('HMAC PIN records exist but BWY_PIN_PEPPER is missing; existing PIN hashes could not be verified after migration.');
+  if (missingValues.Name) warnings.push(missingValues.Name + ' member row(s) have no Name value.');
+  if (missingValues.Role) warnings.push(missingValues.Role + ' member row(s) have no Role value; confirm ADMIN_EMAILS compatibility before cutover.');
+  if (missingValues.Status) warnings.push(missingValues.Status + ' member row(s) have no Status value.');
+  if (legacyPlaintextPins) warnings.push(legacyPlaintextPins + ' legacy six-digit plaintext PIN value(s) must be re-hashed server-side during import; never export plaintext PINs.');
+  if (missingValues.PIN && missingValues.PIN > activeRowsMissingPin) warnings.push((missingValues.PIN - activeRowsMissingPin) + ' inactive member row(s) have no PIN.');
+
+  const supabaseCountResult = supabaseReadOnlyMembersCount_();
+  const supabaseCountAvailable = supabaseCountResult && supabaseCountResult.status === 'PASS' && Number.isSafeInteger(supabaseCountResult.memberCount);
+  const supabaseCount = supabaseCountAvailable ? supabaseCountResult.memberCount : null;
+  if (!supabaseCountAvailable) blockers.push('Supabase exact member count is unavailable; verify connectivity before preparing an import.');
+  else if (supabaseCount !== 0) blockers.push('Supabase public.members already contains ' + supabaseCount + ' row(s); a first-time import is blocked until an explicit merge/reconciliation plan is prepared.');
+
+  const config = getSupabaseBackendConfig_();
+  const fingerprint = membersMigrationHmacFingerprint_(sourceRows, requiredFields, config);
+  if (fingerprint.status !== 'READY') blockers.push('A keyed dataset fingerprint could not be generated. Check server-side key configuration.');
+  if (candidates.length === 0) blockers.push('No rows with a valid MemberID are available for import.');
+
+  const status = blockers.length ? 'BLOCKED' : 'READY';
+  return {
+    status:status,
+    checkedAt:checkedAt,
+    sourceSheet:'Members',
+    targetTable:'public.members',
+    sourceRows:sourceRows.length,
+    candidateRows:candidates.length,
+    activeRows:activeRows.length,
+    fieldCount:requiredFields.length,
+    missingHeaders:missingHeaders,
+    unexpectedHeaders:unexpectedHeaders,
+    missingMemberIdRows:missingMemberIdRows,
+    duplicateMemberIdGroups:duplicateMemberIds.groups,
+    duplicateMemberIdExtraRows:duplicateMemberIds.extraRows,
+    duplicateActiveUsernameGroups:duplicateUsernames.groups,
+    duplicateActiveEmailGroups:duplicateEmails.groups,
+    activeRowsMissingLoginIdentifier:activeRowsMissingLoginIdentifier,
+    activeRowsMissingPin:activeRowsMissingPin,
+    legacyPlaintextPinRows:legacyPlaintextPins,
+    hmacPinRows:hmacPins,
+    legacySha256PinRows:legacySha256Pins,
+    invalidPinRows:invalidPins,
+    missingValues:missingValues,
+    supabaseExistingRows:supabaseCount,
+    supabaseCountHttpStatus:supabaseCountResult ? supabaseCountResult.httpStatus : null,
+    fingerprintAlgorithm:fingerprint.algorithm,
+    fingerprintStatus:fingerprint.status,
+    fingerprint:fingerprint.value,
+    fingerprintKeySource:fingerprint.keySource,
+    blockers:blockers,
+    warnings:warnings,
+    preflightReady:blockers.length===0,
+    importEnabled:false,
+    writesPerformed:0,
+    recordsReturnedToClient:0,
+    message:blockers.length ? 'Members migration is blocked by preflight findings. No data was exported or written.' : 'Members migration preflight is ready. This is a dry-run only; no member values were exported and no Supabase rows were written.'
+  };
+}
+function apiAdminPreviewMembersMigration(token) {
+  requireAdmin_(token);
+  try {
+    return diagnosticsRpcSafeValue_({success:true, preview:buildMembersMigrationPreflight_()});
+  } catch (error) {
+    return diagnosticsRpcSafeValue_({success:false, error:'Members migration preflight could not complete: ' + String(error && error.message || error || 'Unknown error').slice(0,300)});
+  }
+}
+
 function apiAdminGetSystemHealth(token) {
   requireAdmin_(token);
   try {
@@ -9166,9 +9326,9 @@ function buildAdminSystemHealthReport_() {
   recordCheck_('Community and notification integrity','SKIPPED','This build does not yet validate message-to-member references, notification payload contracts or unread-state consistency.');
   recordCheck_('Frontend navigation and browser runtime','SKIPPED','Server-side Diagnostics cannot inspect the active browser DOM, event listeners, viewport layout or mobile runtime. Use the static source audit and real-device QA.');
 
-  const apiFunctions=['apiGetBuildInfo','apiLogin','apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap','apiGetLiveGameDayScores','apiAdminGetSystemHealth','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiReportClientError'];
+  const apiFunctions=['apiGetBuildInfo','apiLogin','apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap','apiGetLiveGameDayScores','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiReportClientError'];
   // Check direct declarations: Apps Script server globals are resolved at compile time.
-  const directAvailability={apiGetBuildInfo:typeof apiGetBuildInfo==='function',apiLogin:typeof apiLogin==='function',apiGetAppData:typeof apiGetAppData==='function',apiGetCoreAppData:typeof apiGetCoreAppData==='function',apiGetFinanceDetails:typeof apiGetFinanceDetails==='function',apiGetAttendanceCashEntries:typeof apiGetAttendanceCashEntries==='function',apiGetDashboardBootstrap:typeof apiGetDashboardBootstrap==='function',apiGetLiveGameDayScores:typeof apiGetLiveGameDayScores==='function',apiAdminGetSystemHealth:typeof apiAdminGetSystemHealth==='function',apiAdminCreateBackup:typeof apiAdminCreateBackup==='function',apiAdminListBackups:typeof apiAdminListBackups==='function',apiAdminVerifyBackup:typeof apiAdminVerifyBackup==='function',apiAdminRestoreBackup:typeof apiAdminRestoreBackup==='function',apiReportClientError:typeof apiReportClientError==='function'};
+  const directAvailability={apiGetBuildInfo:typeof apiGetBuildInfo==='function',apiLogin:typeof apiLogin==='function',apiGetAppData:typeof apiGetAppData==='function',apiGetCoreAppData:typeof apiGetCoreAppData==='function',apiGetFinanceDetails:typeof apiGetFinanceDetails==='function',apiGetAttendanceCashEntries:typeof apiGetAttendanceCashEntries==='function',apiGetDashboardBootstrap:typeof apiGetDashboardBootstrap==='function',apiGetLiveGameDayScores:typeof apiGetLiveGameDayScores==='function',apiAdminGetSystemHealth:typeof apiAdminGetSystemHealth==='function',apiAdminPreviewMembersMigration:typeof apiAdminPreviewMembersMigration==='function',apiAdminCreateBackup:typeof apiAdminCreateBackup==='function',apiAdminListBackups:typeof apiAdminListBackups==='function',apiAdminVerifyBackup:typeof apiAdminVerifyBackup==='function',apiAdminRestoreBackup:typeof apiAdminRestoreBackup==='function',apiReportClientError:typeof apiReportClientError==='function'};
   const unavailableApis=apiFunctions.filter(name=>directAvailability[name]!==true);
   if(unavailableApis.length){critical.push('Required backend APIs are unavailable: '+unavailableApis.join(', '));recordCheck_('Backend API availability','CRITICAL',unavailableApis.join(', '));}
   else recordCheck_('Backend API availability','OK',apiFunctions.length+' required endpoints are present.');

@@ -1,0 +1,19 @@
+PASS exact count succeeds without returning rows
+PASS 206 partial response count metadata is accepted
+PASS empty Supabase table parses as zero
+PASS missing Content-Range does not claim count success
+PASS malformed Content-Range does not claim count success
+PASS 401/403 is a configuration or permission failure
+PASS 404 is reported as a missing Data API resource
+PASS 429/5xx is a recoverable warning
+PASS network error is isolated as warning
+PASS pre-migration empty Supabase is INFO, not warning
+PASS equal row counts are PASS with explicit count-only caveat
+PASS unexplained row count difference is WARNING
+PASS unavailable Supabase count is not reported as PASS
+PASS unavailable Sheets count is SKIPPED
+PASS missing Script Properties skips safely without a network request
+PASS diagnostics result does not include secret key
+PASS legacy connectivity function delegates to the new safe count probe
+
+17 Supabase shadow-read assertions passed.

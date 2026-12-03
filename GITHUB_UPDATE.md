@@ -1,11 +1,10 @@
 # Updating the BADMINWOY GitHub Repository
 
-1. Extract `BADMINWOY_v26.53.0_GITHUB_REPOSITORY.zip`.
-2. Copy the contents of the extracted project folder into the local `bcm` repository folder used by GitHub Desktop.
-3. Replace same-named files and merge the `tests/`, `database/` and `supabase/` folders. Do not create a nested project folder inside `bcm`.
-4. Open GitHub Desktop and inspect the Changes tab.
-5. Use commit summary: `Release v26.53.0 — Supabase Members Shadow Read`.
-6. Commit to `main`, then click Push origin.
-7. Confirm the GitHub website shows the `26.53.0_SUPABASE_MEMBERS_SHADOW_READ-01` build in `Code.gs` and `client.html`.
+1. Extract `BADMINWOY_v26.53.1_GITHUB_REPOSITORY.zip`.
+2. Copy its contents into the existing local `bcm` repository folder and merge folders; do not nest the project directory.
+3. Review GitHub Desktop Changes.
+4. Commit summary: `Release v26.53.1 — Members Migration Preflight`.
+5. Commit to `main`, then Push origin.
+6. Confirm `Code.gs` and `client.html` contain build `26.53.1_MEMBERS_MIGRATION_PREFLIGHT-01`.
 
-Never commit `.clasp.json`, `.clasprc.json`, `.env`, Supabase Secret Keys, or production data exports. The `.gitignore` in this bundle excludes common local credential and export files.
+Do not commit `.clasp.json`, `.clasprc.json`, `.env`, Supabase secrets, or production data exports.
