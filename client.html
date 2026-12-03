@@ -1270,7 +1270,7 @@ function syncSharedBrandLogo_(){
   targets.forEach(img=>{if(!img.hasAttribute('src')||img.getAttribute('src')==='')img.src=source.src;});
 }
 syncSharedBrandLogo_();
-const APP_RELEASE='26.53.1';
+const APP_RELEASE='26.54.0';
 let FINANCE_STATEMENT_MEMBER_ID='';
 let DATA=null, PAGE='dashboard', FILTER='ALL', AUTH_TOKEN='';
 let MATCH_POINT_SEQUENCE=[];
@@ -1319,7 +1319,7 @@ async function sendCommunitySticker_(stickerId){const sticker=COMMUNITY_STICKERS
 let APP_TIME_ZONE='Asia/Jakarta';
 const $=id=>document.getElementById(id);
 const FRONTEND_BUILD_VERSION=APP_RELEASE;
-const FRONTEND_BUILD_SIGNATURE='26.53.1_MEMBERS_MIGRATION_PREFLIGHT-01';
+const FRONTEND_BUILD_SIGNATURE='26.54.0_CONTROLLED_MEMBERS_MIGRATION-01';
 const BWF_RANKING_DISCIPLINES_=['MD','WD','XD','MS','WS'];
 const BWF_RANKING_SOURCE_URL_='https://bwfbadminton.com/rankings/';
 let DASHBOARD_BWF_RANKINGS_={};let DASHBOARD_BWF_DISCIPLINE_='MD';
@@ -1524,7 +1524,7 @@ function call(fn,...args){return new Promise((resolve,reject)=>{
   if(!quietRequest)setGlobalLoading_(true,loadingLabelForRpc_(fn,args));
   let settled=false;
   const finish=()=>{if(!settled){settled=true;if(timeoutTimer)window.clearTimeout(timeoutTimer);if(!quietRequest)setGlobalLoading_(false);}};
-  const longRunning=['apiAdminCreateBackup','apiAdminRestoreBackup','apiAdminSendSessionBills','apiAskBadminwoyAI','apiAdminUploadCommunityMusicTrack','apiAdminUploadCommunityMusicTrack','apiUploadCommunityChatImage','apiUploadClubFeedImage'];
+  const longRunning=['apiAdminCreateBackup','apiAdminStartMembersMigration','apiAdminRunMembersMigrationBatch','apiAdminRestoreBackup','apiAdminSendSessionBills','apiAskBadminwoyAI','apiAdminUploadCommunityMusicTrack','apiAdminUploadCommunityMusicTrack','apiUploadCommunityChatImage','apiUploadClubFeedImage'];
   const timeoutMs=longRunning.includes(fn)?180000:90000;
   let timeoutTimer=window.setTimeout(()=>{
     if(settled)return;
@@ -5975,7 +5975,7 @@ function about(){
     ['Club Management · Admin only','Admins manage members, sessions, attendance check-in, venues, equipment and club records.']
   ];
   const history=[
-    ['v26.53.1','MEMBERS MIGRATION PREFLIGHT: adds an ADMIN-only, read-only dry-run for the Members source sheet; validates required headers, MemberID uniqueness, active login identifiers, PIN integrity and Supabase target emptiness; creates a server-side HMAC fingerprint and returns aggregate counts only. No member records, PINs or contact details are sent to the browser; no Supabase writes, exports, login changes or production data modifications are performed.'],
+    ['v26.54.0','CONTROLLED MEMBERS MIGRATION: adds an ADMIN-only, explicitly confirmed, server-side batch importer from Google Sheets Members to Supabase public.members; uses deterministic UUID keys and conflict-safe upserts for retry idempotency; stores only non-sensitive checkpoints in Script Properties; verifies each batch by exact field read-back and exact target row counts; pauses on source fingerprint changes, target count mismatches or read-back failures; preserves existing HMAC/SHA PIN hashes and re-hashes legacy six-digit plaintext PINs server-side using the application pepper. Google Sheets remains the production source of truth; login and all application data reads/writes remain unchanged.'],
     ['v26.53.0','SUPABASE MEMBERS SHADOW READ: adds a fixed, Admin-gated, read-only exact count probe for public.members using PostgREST count metadata and limit=0; compares aggregate member row counts between Google Sheets and Supabase without retrieving member records; reports INFO before migration, PASS when counts match, and WARNING on unexplained differences. Google Sheets remains the production source of truth; no Supabase writes, member-data reads, authentication changes, or business-logic changes.'],
     ['v26.52.5','DIAGNOSTICS RPC SERIALIZATION FIX: normalizes SystemErrors DateTime values to ISO strings before returning them to the browser; sanitizes the complete diagnostics payload so nested Date, undefined, non-finite and cyclic values cannot break google.script.run serialization; validates the health-report envelope server-side; improves frontend compatibility handling and reports actionable contract mismatches. Preserves the read-only Supabase probe and Google Sheets as the active production data source.'],
     ['v26.52.4','SUPABASE READ-ONLY BACKEND ADAPTER: reads SUPABASE_URL and SUPABASE_SECRET_KEY from Script Properties; validates the project URL and accepts only a Supabase secret key or legacy service_role key; adds an Admin-gated, read-only zero-row probe against public.members to System Diagnostics; keeps all existing reads/writes on Google Sheets and introduces no data migration or write path to Supabase.'],
@@ -8036,6 +8036,37 @@ async function toggleClubBankAccount_(id,active){
   catch(error){toast(error.message||String(error));}
 }
 
+function renderMembersMigrationProgress_(migration){
+ const host=$('membersMigrationProgressResult');if(!host)return;
+ if(!migration){host.innerHTML='<p class="sub">No controlled Members migration has been started.</p>';return;}
+ const status=String(migration.status||'UNKNOWN').toUpperCase();
+ const canContinue=['IN_PROGRESS','BATCH_PENDING','PAUSED_RETRYABLE','PAUSED_CONNECTIVITY','PAUSED_VERIFY_FAILED','PAUSED_COUNT_MISMATCH'].includes(status);
+ const progress=Math.max(0,Math.min(100,Number(migration.progressPercent)||0));
+ const stateTone=status==='COMPLETED'?'green':status.indexOf('PAUSED')===0?'red':'lime';
+ const retryState=status.indexOf('PAUSED')===0;
+ const action=canContinue?'<button class="btn lime" type="button" onclick="runMembersMigrationNextBatch_('+JSON.stringify(String(migration.runId||''))+')">'+(retryState?'Retry / Resume current batch':'Import next batch ('+esc(String(migration.batchSize||25))+' rows)')+'</button>':'';
+ host.innerHTML='<div class="card-head"><b>Migration checkpoint</b><span class="pill '+stateTone+'">'+esc(status)+'</span></div><div class="backup-status-grid"><div class="backup-status-item"><small>Processed</small><b>'+esc(String(migration.processedRows||0))+' / '+esc(String(migration.totalRows||0))+'</b></div><div class="backup-status-item"><small>Remaining</small><b>'+esc(String(migration.remainingRows||0))+'</b></div><div class="backup-status-item"><small>Batch size</small><b>'+esc(String(migration.batchSize||25))+'</b></div><div class="backup-status-item"><small>Last batch verified</small><b>'+((migration.lastBatchVerified===true)?'Yes':'Not yet')+'</b></div></div><div class="bwy-health-progress-track" role="progressbar" aria-label="Members migration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progress+'"><i style="width:'+progress+'%"></i></div><p class="sub">'+esc(migration.message||'')+'</p>'+(migration.backupName?'<p class="sub">Verified pre-migration backup: '+esc(migration.backupName)+' · '+esc(migration.backupCreatedAt||'')+'</p>':'')+(migration.lastError?'<p class="sub backup-warning">'+esc(migration.lastError)+'</p>':'')+'<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">'+action+'<button class="btn small ghost" type="button" onclick="refreshMembersMigrationStatus_()">Refresh status</button></div><p class="sub">Run ID: '+esc(migration.runId||'')+' · Last updated: '+esc(migration.updatedAt||'—')+'</p>'+(status==='COMPLETED'?'<p class="sub">All imported rows passed field-level read-back and exact row-count verification. Google Sheets remains the application source of truth.</p>':'<p class="sub backup-warning">Do not edit the Members sheet during migration. Do not switch production reads to Supabase.</p>');
+}
+async function refreshMembersMigrationStatus_(){
+ const host=$('membersMigrationProgressResult');if(host)host.innerHTML='<p class="sub">Refreshing migration checkpoint…</p>';
+ try{const result=await callWithTimeout_('apiAdminGetMembersMigrationStatus',[],20000);if(!result||result.success!==true)throw new Error(result&&result.error||'Migration status response is invalid.');renderMembersMigrationProgress_(result.migration||null);}
+ catch(error){if(host)host.innerHTML='<p class="sub backup-warning">Migration status could not be loaded: '+esc(error.message||String(error))+'</p><button class="btn small ghost" type="button" onclick="refreshMembersMigrationStatus_()">Try again</button>';}
+}
+async function startMembersMigration_(fingerprint){
+ const value=String(fingerprint||'').trim();if(!/^[a-f0-9]{64}$/i.test(value)){toast('The migration fingerprint is invalid. Run a fresh dry-run preview.');return;}
+ const typed=window.prompt('This will copy all eligible Members rows into Supabase in small verified batches. Google Sheets will remain the production source.\n\nA verified Google Drive backup will be created first. Type IMPORT MEMBERS to initialize the migration checkpoint:');
+ if(typed===null)return;
+ if(String(typed).trim()!=='IMPORT MEMBERS'){toast('Confirmation did not match. No migration was started.');return;}
+ const host=$('membersMigrationProgressResult');if(host)host.innerHTML='<p class="sub"><span class="global-spinner" aria-hidden="true"></span> Revalidating the source, creating a verified Google Drive backup and initializing the migration checkpoint…</p>';
+ try{const result=await callWithTimeout_('apiAdminStartMembersMigration',[String(typed).trim(),value],180000);if(!result||result.success!==true||!result.migration)throw new Error(result&&result.error||'The server did not initialize a migration checkpoint.');renderMembersMigrationProgress_(result.migration);toast('Migration checkpoint initialized. No rows have been imported yet.');}
+ catch(error){if(host)host.innerHTML='<p class="sub backup-warning">Migration was not initialized: '+esc(error.message||String(error))+'</p><button class="btn small ghost" type="button" onclick="runMembersMigrationPreview_()">Run preflight again</button>';}
+}
+async function runMembersMigrationNextBatch_(runId){
+ const host=$('membersMigrationProgressResult');if(!runId){toast('Migration run ID is missing. Refresh the status.');return;}
+ if(host)host.innerHTML='<p class="sub"><span class="global-spinner" aria-hidden="true"></span> Importing one Members batch and verifying every field…</p>';
+ try{const result=await callWithTimeout_('apiAdminRunMembersMigrationBatch',[String(runId)],120000);if(!result||result.success!==true||!result.migration)throw new Error(result&&result.error||'The server returned an invalid migration batch result.');renderMembersMigrationProgress_(result.migration);if(result.migration.status==='COMPLETED')toast('Members migration completed and verified.');else if(String(result.migration.status).indexOf('PAUSED')===0)toast('Migration paused. Review the checkpoint message before retrying.');else toast('Batch verified. Continue when ready.');}
+ catch(error){if(host)host.innerHTML='<p class="sub backup-warning">The batch call did not return a valid result: '+esc(error.message||String(error))+'</p><button class="btn small ghost" type="button" onclick="refreshMembersMigrationStatus_()">Check checkpoint before retrying</button>';}
+}
 async function runMembersMigrationPreview_(){
  const host=$('membersMigrationPreviewResult');if(!host)return;
  host.innerHTML='<p class="sub"><span class="global-spinner" aria-hidden="true"></span> Validating Members source, PIN states, duplicate keys and Supabase target…</p>';
@@ -8043,13 +8074,20 @@ async function runMembersMigrationPreview_(){
   const result=await callWithTimeout_('apiAdminPreviewMembersMigration',[],90000);
   if(!result||result.success!==true||!result.preview)throw new Error(result&&result.error?result.error:'The server returned an invalid migration preflight report.');
   const p=result.preview,status=String(p.status||'UNKNOWN').toUpperCase();
-  const cls=status==='READY'?'green':'red';
-  const stats=[['Source rows',p.sourceRows],['Import candidates',p.candidateRows],['Active members',p.activeRows],['Source fields',p.fieldCount],['Missing MemberID',p.missingMemberIdRows],['Duplicate MemberID groups',p.duplicateMemberIdGroups],['Duplicate active usernames',p.duplicateActiveUsernameGroups],['Duplicate active emails',p.duplicateActiveEmailGroups],['Active rows without login identifier',p.activeRowsMissingLoginIdentifier],['Active rows without PIN',p.activeRowsMissingPin],['Legacy plaintext PINs to re-hash',p.legacyPlaintextPinRows],['Invalid PIN rows',p.invalidPinRows],['Supabase existing rows',p.supabaseExistingRows]];
+  const stats=[['Source rows',p.sourceRows],['Import candidates',p.candidateRows],['Active members',p.activeRows],['Source fields',p.fieldCount],['Duplicate canonical headers',Array.isArray(p.duplicateCanonicalHeaders)?p.duplicateCanonicalHeaders.length:0],['Blank-header data cells',p.blankHeaderDataCells],['Numeric MemberID cells',p.numericMemberIdRows],['Numeric Phone cells',p.numericPhoneRows],['Missing MemberID',p.missingMemberIdRows],['Duplicate MemberID groups',p.duplicateMemberIdGroups],['Duplicate active usernames',p.duplicateActiveUsernameGroups],['Duplicate active emails',p.duplicateActiveEmailGroups],['Active rows without login identifier',p.activeRowsMissingLoginIdentifier],['Active rows without PIN',p.activeRowsMissingPin],['Legacy plaintext PINs to re-hash',p.legacyPlaintextPinRows],['Invalid PIN rows',p.invalidPinRows],['Supabase existing rows',p.supabaseExistingRows]];
   const statHtml=stats.map(item=>'<div class="backup-status-item"><small>'+esc(item[0])+'</small><b>'+esc(String(item[1]??'—'))+'</b></div>').join('');
   const blockers=Array.isArray(p.blockers)?p.blockers:[],warnings=Array.isArray(p.warnings)?p.warnings:[],missing=Array.isArray(p.missingHeaders)?p.missingHeaders:[];
   const list=(items,empty)=>items.length?'<ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="sub">'+esc(empty)+'</p>';
   const fingerprint=p.fingerprint?'<details><summary>Dataset fingerprint (HMAC-SHA256)</summary><small style="word-break:break-all">'+esc(p.fingerprint)+'</small><small>Key source: '+esc(p.fingerprintKeySource||'server-only')+'</small></details>':'<p class="sub">Fingerprint unavailable.</p>';
-  host.innerHTML='<div class="card-head"><b>Preflight result</b><span class="pill '+cls+'">'+esc(status)+'</span></div><p class="sub">'+esc(p.message||'')+'</p><div class="backup-status-grid">'+statHtml+'</div><div class="backup-action-box"><b>Blocking findings</b>'+list(blockers,'No blocking findings.')+'</div><div class="backup-action-box"><b>Warnings / import transformations</b>'+list(warnings,'No warnings.')+'</div>'+(missing.length?'<p class="sub">Missing headers: '+esc(missing.join(', '))+'</p>':'')+fingerprint+'<p class="sub backup-warning">Dry-run only · Writes performed: '+esc(String(p.writesPerformed??0))+' · Member values returned to browser: '+esc(String(p.recordsReturnedToClient??0))+' · Import endpoint: disabled</p>';
+  let existingMigration=null;try{const statusResult=await callWithTimeout_('apiAdminGetMembersMigrationStatus',[],20000);if(statusResult&&statusResult.success===true)existingMigration=statusResult.migration||null;}catch(ignore){}
+  const expectedTargetBlocker=/^Supabase public\.members already contains \d+ row\(s\);/;
+  const visibleBlockers=existingMigration?blockers.filter(message=>!expectedTargetBlocker.test(String(message))):blockers;
+  const displayStatus=existingMigration?'MIGRATION '+String(existingMigration.status||'ACTIVE').replace(/_/g,' '):status;
+  const cls=existingMigration?'lime':status==='READY'?'green':'red';
+  const startAction=status==='READY'&&p.preflightReady===true&&p.importEnabled===false&&!existingMigration?'<button class="btn lime" type="button" onclick="startMembersMigration_('+JSON.stringify(String(p.fingerprint||''))+')">Start controlled Members import</button>':'<p class="sub">'+(existingMigration?'A migration checkpoint already exists. Continue or inspect that run; a second import cannot be started.':'Import cannot start until preflight is READY.')+'</p>';
+  const displayMessage=existingMigration&&blockers.some(message=>expectedTargetBlocker.test(String(message)))?'The Members migration checkpoint is active. Rows already written to Supabase by this run are expected; the verified progress panel below is the authoritative migration status.':(p.message||'');
+  host.innerHTML='<div class="card-head"><b>Preflight result</b><span class="pill '+cls+'">'+esc(displayStatus)+'</span></div><p class="sub">'+esc(displayMessage)+'</p><div class="backup-status-grid">'+statHtml+'</div><div class="backup-action-box"><b>Blocking findings</b>'+list(visibleBlockers,'No blocking findings.')+'</div><div class="backup-action-box"><b>Warnings / import transformations</b>'+list(warnings,'No warnings.')+'</div>'+(missing.length?'<p class="sub">Missing headers: '+esc(missing.join(', '))+'</p>':'')+fingerprint+'<p class="sub backup-warning">Preview is read-only · Writes performed by preview: '+esc(String(p.writesPerformed??0))+' · Member values returned to browser: '+esc(String(p.recordsReturnedToClient??0))+' · A separate Admin confirmation is required to initialize a migration.</p>'+(existingMigration?'<div id="membersMigrationProgressResult"></div>':('<div class="backup-action-box"><b>Controlled import</b><p class="sub">A separate confirmation initializes a checkpoint and creates a verified backup first. Each click imports at most 25 rows from that immutable backup, then verifies every field and the exact target count. Keep the source Members sheet unchanged until completion.</p>'+startAction+'</div><div id="membersMigrationProgressResult"><p class="sub">No migration has been started.</p></div>'));
+  if(existingMigration)renderMembersMigrationProgress_(existingMigration);
  }catch(error){host.innerHTML='<div class="bwy-health-error"><b>Members migration preview could not be completed</b><p class="sub">'+esc(error.message||String(error))+'</p><button class="btn small ghost" type="button" onclick="runMembersMigrationPreview_()">Try preview again</button></div>';}
 }
 async function loadAdminSystemHealth_(){

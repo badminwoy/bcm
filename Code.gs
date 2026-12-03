@@ -1,5 +1,5 @@
 /**
- * BADMINWOY v26.53.1 — MEMBERS MIGRATION PREFLIGHT
+ * BADMINWOY v26.54.0 — CONTROLLED MEMBERS MIGRATION
  * Google Apps Script backend — Spreadsheet-backed
  *
  * SETUP:
@@ -18,8 +18,8 @@
 
 const APP = {
   NAME: 'BADMINWOY',
-  VERSION: '26.53.1',
-  BUILD: '26.53.1_MEMBERS_MIGRATION_PREFLIGHT-01',
+  VERSION: '26.54.0',
+  BUILD: '26.54.0_CONTROLLED_MEMBERS_MIGRATION-01',
   SHEETS: {
     Members: ['MemberID','Name','Username','Email','Phone','JoinDate','Status','Role','PIN','Notes','ProfilePicture','GearRacketBrand','GearRacketModel','GearShoeBrand','GearShoeModel'],
     Sessions: ['SessionID','Date','StartTime','EndTime','DurationHours','Venue','Address','PIC','Sponsor','SponsorID','SponsorExpenseID','SponsorNotes','TransferBankAccountID','CourtCount','CourtPrice','ShuttleQty','ShuttlePieceQty','ShuttlePrice','ShuttleType','ShuttlePcsPerSlop','ShuttleSlopPrice','ShuttleSlopQty','AdminFee','VenueID','ShuttleID','Capacity','Status','Notes','CreatedAt','CompletedAt'],
@@ -511,7 +511,7 @@ function apiAdminSaveBwfWorldRanking(payload,token){
   return {success:true,discipline,rankingDate,source,count:10};
 }
 
-function apiGetBuildInfo() { const release=getReleaseManifest_(); return {success:true, name:release.name, version:release.version, build:release.build, dataApis:['apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap'], activityApis:['apiGetMemberActivity'], socialApis:['apiGetClubStories','apiCheckClubStoriesHealth','apiGetClubStoryImage','apiUploadClubStoryImage','apiCreateClubStory','apiDeleteClubStory','apiViewClubStory','apiToggleClubStoryReaction','apiGetMemberKudos','apiGiveMemberKudos','apiGetMyKudosCollection','apiReplyToMemberKudos'], memberActivityInAppData:true, activityEndpointAvailable:typeof apiGetMemberActivity==='function', timezone:'Asia/Jakarta', liveScoreApis:['apiGetLiveGameDayScores'], gameDayFinalizeApis:['apiAdminFinalizeGameMatch'], directMessageApis:['apiOpenDirectConversationV274','apiOpenDirectConversation','apiGetDirectConversations','apiGetDirectMessages','apiSendDirectMessage','apiMarkDirectMessagesRead'], arcadeApis:['apiGetArcadeLeaderboard','apiSubmitArcadeScore','apiChessCreateRoom','apiChessJoinRoom','apiChessGetRoom','apiChessSubmitMove','apiChessLeaveRoom'], stabilityApis:['apiAdminSendPaymentReminder','apiGetPlayerDevelopmentInsights','apiGetClubPerformanceIntelligence'],developmentAutomationApis:['apiGetMyDevelopmentReminderPreferences','apiSaveMyDevelopmentReminderPreferences'],coachingOpsApis:['apiAdminGetCoachSessionOperations','apiAdminSaveCoachSessionPlan','apiAdminApproveCoachSessionPlan','apiAdminReopenCoachSessionPlan','apiAdminRecordCoachSessionDrill','apiAdminSaveCoachSessionReview'],coachingIntelligenceApis:['apiAdminGetClubCoachingIntelligence'],coachingCycleApis:['apiAdminGetCoachingCycleHub','apiAdminSaveCoachingCycle','apiAdminSetCoachingCycleStatus','apiAdminGetCoachingCyclePlayerOutcomes','apiAdminSaveCoachingCyclePlayerFeedback','apiGetMyCoachingDevelopmentHistory','apiAdminGetAnnualCoachingOutcomes','apiAdminGetClubDevelopmentIntelligence'], seasonApis:['apiGetSeasonLeague','apiAdminCreateSeason','apiAdminSetSeasonStatus'], systemApis:['apiGetPublicBootstrap','apiCompleteInitialSetup','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiAdminEnableDailyBackup','apiReportClientError','apiAdminUpdateBranding'], musicApis:['apiGetCommunityMusicPlaylist','apiAdminGetCommunityMusicPlaylist','apiAdminSaveCommunityMusicPlaylist','apiAdminUploadCommunityMusicTrack','apiGetCommunityMusicAudio'], rankingApis:['apiGetBwfWorldRankings','apiAdminSaveBwfWorldRanking'],merchandiseApis:['apiGetMerchandiseCatalog','apiGetMerchandiseImage','apiAdminUploadMerchandiseImage','apiAdminSaveMerchandiseProduct','apiAdminDeleteMerchandiseProduct'], aiApis:['apiGetBadminwoyAIStatus','apiAskBadminwoyAI','apiGetBadminwoyAIResult','apiCancelBadminwoyAIJob']}; }
+function apiGetBuildInfo() { const release=getReleaseManifest_(); return {success:true, name:release.name, version:release.version, build:release.build, dataApis:['apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap'], activityApis:['apiGetMemberActivity'], socialApis:['apiGetClubStories','apiCheckClubStoriesHealth','apiGetClubStoryImage','apiUploadClubStoryImage','apiCreateClubStory','apiDeleteClubStory','apiViewClubStory','apiToggleClubStoryReaction','apiGetMemberKudos','apiGiveMemberKudos','apiGetMyKudosCollection','apiReplyToMemberKudos'], memberActivityInAppData:true, activityEndpointAvailable:typeof apiGetMemberActivity==='function', timezone:'Asia/Jakarta', liveScoreApis:['apiGetLiveGameDayScores'], gameDayFinalizeApis:['apiAdminFinalizeGameMatch'], directMessageApis:['apiOpenDirectConversationV274','apiOpenDirectConversation','apiGetDirectConversations','apiGetDirectMessages','apiSendDirectMessage','apiMarkDirectMessagesRead'], arcadeApis:['apiGetArcadeLeaderboard','apiSubmitArcadeScore','apiChessCreateRoom','apiChessJoinRoom','apiChessGetRoom','apiChessSubmitMove','apiChessLeaveRoom'], stabilityApis:['apiAdminSendPaymentReminder','apiGetPlayerDevelopmentInsights','apiGetClubPerformanceIntelligence'],developmentAutomationApis:['apiGetMyDevelopmentReminderPreferences','apiSaveMyDevelopmentReminderPreferences'],coachingOpsApis:['apiAdminGetCoachSessionOperations','apiAdminSaveCoachSessionPlan','apiAdminApproveCoachSessionPlan','apiAdminReopenCoachSessionPlan','apiAdminRecordCoachSessionDrill','apiAdminSaveCoachSessionReview'],coachingIntelligenceApis:['apiAdminGetClubCoachingIntelligence'],coachingCycleApis:['apiAdminGetCoachingCycleHub','apiAdminSaveCoachingCycle','apiAdminSetCoachingCycleStatus','apiAdminGetCoachingCyclePlayerOutcomes','apiAdminSaveCoachingCyclePlayerFeedback','apiGetMyCoachingDevelopmentHistory','apiAdminGetAnnualCoachingOutcomes','apiAdminGetClubDevelopmentIntelligence'], seasonApis:['apiGetSeasonLeague','apiAdminCreateSeason','apiAdminSetSeasonStatus'], systemApis:['apiGetPublicBootstrap','apiCompleteInitialSetup','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminGetMembersMigrationStatus','apiAdminStartMembersMigration','apiAdminRunMembersMigrationBatch','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiAdminEnableDailyBackup','apiReportClientError','apiAdminUpdateBranding'], musicApis:['apiGetCommunityMusicPlaylist','apiAdminGetCommunityMusicPlaylist','apiAdminSaveCommunityMusicPlaylist','apiAdminUploadCommunityMusicTrack','apiGetCommunityMusicAudio'], rankingApis:['apiGetBwfWorldRankings','apiAdminSaveBwfWorldRanking'],merchandiseApis:['apiGetMerchandiseCatalog','apiGetMerchandiseImage','apiAdminUploadMerchandiseImage','apiAdminSaveMerchandiseProduct','apiAdminDeleteMerchandiseProduct'], aiApis:['apiGetBadminwoyAIStatus','apiAskBadminwoyAI','apiGetBadminwoyAIResult','apiCancelBadminwoyAIJob']}; }
 
 function loginAttemptCacheKey_(scope, value) {
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value || ''), Utilities.Charset.UTF_8);
@@ -8656,6 +8656,12 @@ function createBadminwoyBackup_(reason, preserveBackupIds) {
     // Retain the latest 30 verified snapshots. The newly created file is verified first.
     const rows = listBadminwoyBackups_();
     const preserve=new Set((preserveBackupIds||[]).map(String));
+    // Preserve the immutable pre-migration snapshot as the audit/rollback
+    // reference for the run, including after completion.
+    try {
+      const migrationState = typeof membersMigrationLoadState_ === 'function' ? membersMigrationLoadState_() : null;
+      if (migrationState && migrationState.backupId) preserve.add(String(migrationState.backupId));
+    } catch (migrationStateError) { logServerError_('backup-preserve-migration-snapshot',migrationStateError); }
     rows.filter(row=>row.integrity==='VERIFIED'&&!preserve.has(String(row.id))).slice(30).forEach(row=>{try{DriveApp.getFileById(row.id).setTrashed(true);}catch(error){logServerError_('backup-prune',error);}});
     return {id:copy.getId(),name:copy.getName(),createdAt:copy.getDateCreated().toISOString(),url:copy.getUrl(),verified:true,sheetCount:verification.sheetCount,memberRows:verification.memberRows};
   } catch(error) {
@@ -9000,10 +9006,94 @@ function supabaseReadOnlyConnectionCheck_() {
  */
 function membersMigrationCellValue_(field, value) {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : '';
+  if (value instanceof Date) {
+    if (!Number.isFinite(value.getTime())) return '';
+    // JoinDate is a calendar date in the Members model, not an instant.
+    // Format it in the spreadsheet timezone to avoid UTC day shifts.
+    if (field === 'JoinDate') {
+      let timeZone = 'Asia/Jakarta';
+      try { timeZone = getSS_().getSpreadsheetTimeZone() || timeZone; } catch (ignore) {}
+      return Utilities.formatDate(value, timeZone, 'yyyy-MM-dd');
+    }
+    return value.toISOString();
+  }
   if (field === 'PIN' && typeof value === 'number') return normalizePin_(value);
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
   return String(value);
+}
+function readMembersMigrationSourceRows_(spreadsheet) {
+  const sh = spreadsheet.getSheetByName('Members');
+  if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 1) return [];
+  const rowCount = sh.getLastRow(), columnCount = sh.getLastColumn();
+  const range = sh.getRange(1,1,rowCount,columnCount);
+  const values = range.getValues();
+  const displayValues = typeof range.getDisplayValues === 'function' ? range.getDisplayValues() : values;
+  const headers = values[0].map(header => String(header == null ? '' : header).trim());
+  const output = [];
+  for (let rowIndex=1; rowIndex<values.length; rowIndex++) {
+    const row = values[rowIndex];
+    if (!row.some(value => value !== '' && value !== null)) continue;
+    const obj = {};
+    let numericMemberId = false, numericPhone = false;
+    headers.forEach((header,columnIndex) => {
+      if (!header) return;
+      const raw = row[columnIndex];
+      const canonical = canonicalHeader_('Members',header);
+      let value = raw;
+      // Use the cell's displayed representation for numeric identifiers and
+      // phone values so explicit leading-zero number formats are preserved.
+      if ((canonical === 'MemberID' || canonical === 'Phone') && typeof raw === 'number') {
+        if (canonical === 'MemberID') numericMemberId = true;
+        if (canonical === 'Phone') numericPhone = true;
+        const displayed = displayValues[rowIndex] && displayValues[rowIndex][columnIndex];
+        if (displayed !== undefined && displayed !== null && String(displayed) !== '') value = String(displayed);
+      }
+      obj[header] = value;
+      if (canonical) {
+        const previous = obj[canonical];
+        const previousBlank = previous === '' || previous === null || previous === undefined;
+        const currentBlank = value === '' || value === null || value === undefined;
+        if (previous === undefined || (previousBlank && !currentBlank)) obj[canonical] = value;
+      }
+    });
+    if (numericMemberId) obj.__numericMemberIdValue = true;
+    if (numericPhone) obj.__numericPhoneValue = true;
+    output.push(obj);
+  }
+  return output;
+}
+function readMembersMigrationBackupRows_(backupSpreadsheetId) {
+  const id = String(backupSpreadsheetId || '').trim();
+  if (!id) throw new Error('MEMBERS_BACKUP_INVALID: The verified Members migration backup reference is missing.');
+  const backupSpreadsheet = SpreadsheetApp.openById(id);
+  const sheet = backupSpreadsheet && backupSpreadsheet.getSheetByName('Members');
+  if (!sheet) throw new Error('MEMBERS_BACKUP_INVALID: The verified migration backup does not contain the Members sheet.');
+  const width = Math.max(1,sheet.getLastColumn());
+  const headers = sheet.getRange(1,1,1,width).getValues()[0].map(header=>String(header==null?'':header).trim());
+  const canonical = headers.map(header=>canonicalHeader_('Members',header));
+  const required = APP.SHEETS.Members.slice();
+  const missing = required.filter(field=>canonical.indexOf(field)<0);
+  const allowed = new Set(required);
+  const unexpected = Array.from(new Set(headers.filter(Boolean).filter(header=>!allowed.has(canonicalHeader_('Members',header)))));
+  const counts = {};
+  canonical.forEach(field=>{if(allowed.has(field))counts[field]=(counts[field]||0)+1;});
+  const duplicate = Object.keys(counts).filter(field=>counts[field]>1);
+  const blankIndexes = headers.map((header,index)=>header?-1:index).filter(index=>index>=0);
+  let blankDataCells = 0;
+  if(blankIndexes.length&&sheet.getLastRow()>1){
+    sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues().forEach(row=>blankIndexes.forEach(index=>{
+      const value=row[index];if(value!==''&&value!==null&&value!==undefined)blankDataCells++;
+    }));
+  }
+  if(missing.length||unexpected.length||duplicate.length||blankDataCells){
+    const reasons=[];
+    if(missing.length)reasons.push('missing fields '+missing.join(', '));
+    if(unexpected.length)reasons.push('unmapped fields '+unexpected.join(', '));
+    if(duplicate.length)reasons.push('duplicate canonical headers '+duplicate.join(', '));
+    if(blankDataCells)reasons.push(blankDataCells+' non-empty cell(s) under blank headers');
+    throw new Error('MEMBERS_BACKUP_INVALID: '+reasons.join('; ')+'.');
+  }
+  return readMembersMigrationSourceRows_(backupSpreadsheet);
 }
 function membersMigrationDuplicateSummary_(rows, field, activeOnly) {
   const counts = new Map();
@@ -9018,20 +9108,30 @@ function membersMigrationDuplicateSummary_(rows, field, activeOnly) {
   counts.forEach(count => { if (count > 1) { groups++; extraRows += count - 1; } });
   return {groups:groups, extraRows:extraRows};
 }
-function membersMigrationHmacFingerprint_(rows, fields, config) {
+function membersMigrationHmacFingerprint_(rows, fields, config, preferredKeySource) {
   const props = PropertiesService.getScriptProperties();
-  // Prefer the existing application PIN pepper; fall back to the server-only
-  // Supabase secret when the pepper has not been created yet. The key is never
-  // returned, logged, or used in a client-side computation.
+  // Keep the same fingerprint key throughout a run even if a legacy PIN
+  // migration initializes BWY_PIN_PEPPER after the initial dry-run.
   const pinPepper = String(props.getProperty('BWY_PIN_PEPPER') || '').trim();
-  const hmacKey = pinPepper || String(config && config.secretKey || '').trim();
+  let hmacKey = '', keySource = '';
+  if (preferredKeySource === 'BWY_PIN_PEPPER') { hmacKey = pinPepper; keySource = 'BWY_PIN_PEPPER'; }
+  else if (preferredKeySource === 'SUPABASE_SECRET_KEY') { hmacKey = String(config && config.secretKey || '').trim(); keySource = 'SUPABASE_SECRET_KEY'; }
+  else { hmacKey = pinPepper || String(config && config.secretKey || '').trim(); keySource = pinPepper ? 'BWY_PIN_PEPPER' : 'SUPABASE_SECRET_KEY'; }
   if (!hmacKey) return {status:'UNAVAILABLE', algorithm:'HMAC-SHA256', value:'', keySource:'NONE'};
   const normalizedRows = (rows || []).map(row => fields.map(field => membersMigrationCellValue_(field, row[field])));
   normalizedRows.sort((a,b) => String(a[0]).localeCompare(String(b[0])) || JSON.stringify(a).localeCompare(JSON.stringify(b)));
   const payload = JSON.stringify({table:'public.members', fields:fields, rows:normalizedRows});
   const digest = Utilities.computeHmacSha256Signature(payload, hmacKey, Utilities.Charset.UTF_8);
   const hex = digest.map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
-  return {status:'READY', algorithm:'HMAC-SHA256', value:hex, keySource:pinPepper ? 'BWY_PIN_PEPPER' : 'SUPABASE_SECRET_KEY'};
+  return {status:'READY', algorithm:'HMAC-SHA256', value:hex, keySource:keySource};
+}
+function membersMigrationStoredPinIsValid_(pin) {
+  const value = String(pin || '').trim();
+  if (!value) return true;
+  const parts = value.split('$');
+  if (parts.length !== 3 || !['HMACSHA256','SHA256'].includes(parts[0])) return false;
+  // BADMINWOY uses URL-safe Base64 SHA-256 digests without padding (43 chars).
+  return /^[A-Za-z0-9_-]{16,128}$/.test(parts[1]) && /^[A-Za-z0-9_-]{43}$/.test(parts[2]);
 }
 function buildMembersMigrationPreflight_() {
   const checkedAt = new Date().toISOString();
@@ -9049,7 +9149,23 @@ function buildMembersMigrationPreflight_() {
   const missingHeaders = requiredFields.filter(field => canonicalHeaders.indexOf(field) < 0);
   const expectedFieldSet = new Set(requiredFields);
   const unexpectedHeaders = Array.from(new Set(rawHeaders.map(header => String(header == null ? '' : header).trim()).filter(Boolean).filter(header => !expectedFieldSet.has(canonicalHeader_('Members', header)))));
-  const sourceRows = readDiagnosticObjects_(ss, 'Members');
+  const canonicalHeaderCounts = {};
+  canonicalHeaders.forEach(field => { if (expectedFieldSet.has(field)) canonicalHeaderCounts[field] = (canonicalHeaderCounts[field] || 0) + 1; });
+  const duplicateCanonicalHeaders = Object.keys(canonicalHeaderCounts).filter(field => canonicalHeaderCounts[field] > 1);
+  // Do not silently discard values that live beneath an empty header. Also
+  // block duplicate aliases for the same canonical field rather than choosing
+  // one column and potentially losing a conflicting value.
+  const fullLastRow = sheet.getLastRow();
+  let blankHeaderDataCells = 0;
+  const blankHeaderIndexes = rawHeaders.map((header,index) => String(header == null ? '' : header).trim() ? -1 : index).filter(index => index >= 0);
+  if (blankHeaderIndexes.length && fullLastRow > 1) {
+    const blankHeaderValues = sheet.getRange(2,1,fullLastRow-1,width).getValues();
+    blankHeaderValues.forEach(row => blankHeaderIndexes.forEach(index => {
+      const value = row[index];
+      if (value !== '' && value !== null && value !== undefined) blankHeaderDataCells++;
+    }));
+  }
+  const sourceRows = readMembersMigrationSourceRows_(ss);
   const candidates = sourceRows.filter(row => normalizeId_(row.MemberID));
   const activeRows = candidates.filter(row => String(row.Status || '').trim().toUpperCase() === 'ACTIVE');
   const missingMemberIdRows = sourceRows.length - candidates.length;
@@ -9058,19 +9174,21 @@ function buildMembersMigrationPreflight_() {
   const duplicateEmails = membersMigrationDuplicateSummary_(activeRows, 'Email', false);
 
   const missingValues = {Name:0, Username:0, Email:0, Status:0, Role:0, PIN:0};
-  let legacyPlaintextPins = 0, hmacPins = 0, legacySha256Pins = 0, invalidPins = 0;
+  let numericMemberIdRows = 0, numericPhoneRows = 0, legacyPlaintextPins = 0, hmacPins = 0, legacySha256Pins = 0, invalidPins = 0;
   let activeRowsMissingLoginIdentifier = 0, activeRowsMissingPin = 0;
   candidates.forEach(row => {
     Object.keys(missingValues).forEach(field => {
       if (!String(row[field] == null ? '' : row[field]).trim()) missingValues[field]++;
     });
     const username = String(row.Username || '').trim(), email = String(row.Email || '').trim();
+    if (row.__numericMemberIdValue === true) numericMemberIdRows++;
+    if (row.__numericPhoneValue === true) numericPhoneRows++;
     const active = String(row.Status || '').trim().toUpperCase() === 'ACTIVE';
     if (active && !username && !email) activeRowsMissingLoginIdentifier++;
     const rawPin = row.PIN;
     const pin = String(rawPin == null ? '' : rawPin).trim();
     if (!pin) { if (active) activeRowsMissingPin++; }
-    else if (isHashedPin_(pin)) {
+    else if (isHashedPin_(pin) && membersMigrationStoredPinIsValid_(pin)) {
       if (pin.indexOf('HMACSHA256$') === 0) hmacPins++;
       else legacySha256Pins++;
     } else if (/^\d{6}$/.test(normalizePin_(rawPin))) legacyPlaintextPins++;
@@ -9078,7 +9196,9 @@ function buildMembersMigrationPreflight_() {
   });
 
   if (missingHeaders.length) blockers.push('Missing required Members headers: ' + missingHeaders.join(', ') + '.');
+  if (duplicateCanonicalHeaders.length) blockers.push('Duplicate Members header mapping(s) must be reconciled before import: ' + duplicateCanonicalHeaders.join(', ') + '.');
   if (unexpectedHeaders.length) blockers.push('Unmapped Members column(s) need an explicit migration mapping: ' + unexpectedHeaders.join(', ') + '.');
+  if (blankHeaderDataCells) blockers.push(blankHeaderDataCells + ' non-empty cell(s) exist under blank Members headers; add explicit headers and mappings before import.');
   if (!sourceRows.length) blockers.push('The Members sheet contains no source records.');
   if (missingMemberIdRows) blockers.push(missingMemberIdRows + ' source row(s) have no MemberID.');
   if (duplicateMemberIds.groups) blockers.push(duplicateMemberIds.groups + ' duplicate MemberID group(s) (' + duplicateMemberIds.extraRows + ' extra row(s)).');
@@ -9092,6 +9212,8 @@ function buildMembersMigrationPreflight_() {
   if (missingValues.Role) warnings.push(missingValues.Role + ' member row(s) have no Role value; confirm ADMIN_EMAILS compatibility before cutover.');
   if (missingValues.Status) warnings.push(missingValues.Status + ' member row(s) have no Status value.');
   if (legacyPlaintextPins) warnings.push(legacyPlaintextPins + ' legacy six-digit plaintext PIN value(s) must be re-hashed server-side during import; never export plaintext PINs.');
+  if (numericMemberIdRows) warnings.push(numericMemberIdRows + ' MemberID cell(s) are numeric. Their displayed cell formatting is used for import; verify leading zeros in the source sheet.');
+  if (numericPhoneRows) warnings.push(numericPhoneRows + ' Phone value(s) are stored as numbers. Their displayed cell formatting is used for import; verify leading zeros in the source sheet.');
   if (missingValues.PIN && missingValues.PIN > activeRowsMissingPin) warnings.push((missingValues.PIN - activeRowsMissingPin) + ' inactive member row(s) have no PIN.');
 
   const supabaseCountResult = supabaseReadOnlyMembersCount_();
@@ -9116,7 +9238,9 @@ function buildMembersMigrationPreflight_() {
     activeRows:activeRows.length,
     fieldCount:requiredFields.length,
     missingHeaders:missingHeaders,
+    duplicateCanonicalHeaders:duplicateCanonicalHeaders,
     unexpectedHeaders:unexpectedHeaders,
+    blankHeaderDataCells:blankHeaderDataCells,
     missingMemberIdRows:missingMemberIdRows,
     duplicateMemberIdGroups:duplicateMemberIds.groups,
     duplicateMemberIdExtraRows:duplicateMemberIds.extraRows,
@@ -9125,6 +9249,8 @@ function buildMembersMigrationPreflight_() {
     activeRowsMissingLoginIdentifier:activeRowsMissingLoginIdentifier,
     activeRowsMissingPin:activeRowsMissingPin,
     legacyPlaintextPinRows:legacyPlaintextPins,
+    numericMemberIdRows:numericMemberIdRows,
+    numericPhoneRows:numericPhoneRows,
     hmacPinRows:hmacPins,
     legacySha256PinRows:legacySha256Pins,
     invalidPinRows:invalidPins,
@@ -9144,6 +9270,360 @@ function buildMembersMigrationPreflight_() {
     message:blockers.length ? 'Members migration is blocked by preflight findings. No data was exported or written.' : 'Members migration preflight is ready. This is a dry-run only; no member values were exported and no Supabase rows were written.'
   };
 }
+/* ---------- CONTROLLED MEMBERS MIGRATION v1 ----------
+ * Google Sheets remains the production source. This importer is ADMIN-only,
+ * uses small server-side batches, never returns row values, and is resumable.
+ * It upserts against deterministic UUIDs in public.members.id (the existing
+ * primary key), so a retry after an uncertain network result is idempotent.
+ */
+const BWY_MEMBERS_MIGRATION_STATE_PREFIX_ = 'BWY_MEMBERS_MIGRATION_V1_';
+const BWY_MEMBERS_MIGRATION_BATCH_SIZE_ = 25;
+const BWY_MEMBERS_MIGRATION_ALLOWED_RETRY_STATES_ = ['IN_PROGRESS','BATCH_PENDING','PAUSED_RETRYABLE','PAUSED_CONNECTIVITY','PAUSED_VERIFY_FAILED','PAUSED_COUNT_MISMATCH'];
+function membersMigrationStatePropertyKey_() {
+  const spreadsheetId = String(getSS_().getId() || 'unknown');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, spreadsheetId, Utilities.Charset.UTF_8);
+  const hex = digest.map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
+  return BWY_MEMBERS_MIGRATION_STATE_PREFIX_ + hex.slice(0,24);
+}
+function membersMigrationLoadState_() {
+  const raw = PropertiesService.getScriptProperties().getProperty(membersMigrationStatePropertyKey_());
+  if (!raw) return null;
+  let state;
+  try { state = JSON.parse(raw); } catch (error) { throw new Error('Members migration checkpoint is unreadable. Do not start a new import; review Script Properties and reconcile Supabase first.'); }
+  if (!state || state.schemaVersion !== 1 || !state.runId || !Number.isSafeInteger(state.totalRows) || !Number.isSafeInteger(state.processedRows)) {
+    throw new Error('Members migration checkpoint is invalid. Do not start a second import; inspect the checkpoint and Supabase row count.');
+  }
+  return state;
+}
+function membersMigrationSaveState_(state) {
+  state.updatedAt = new Date().toISOString();
+  PropertiesService.getScriptProperties().setProperty(membersMigrationStatePropertyKey_(), JSON.stringify(state));
+}
+function membersMigrationPublicState_(state) {
+  if (!state) return null;
+  const total = Math.max(0, Number(state.totalRows) || 0);
+  const processed = Math.max(0, Number(state.processedRows) || 0);
+  return {
+    runId:String(state.runId), status:String(state.status || 'UNKNOWN'), totalRows:total,
+    processedRows:processed, remainingRows:Math.max(0,total-processed),
+    batchSize:Number(state.batchSize) || BWY_MEMBERS_MIGRATION_BATCH_SIZE_,
+    progressPercent:total ? Math.min(100,Math.floor(processed/total*100)) : 0,
+    startedAt:String(state.startedAt || ''), updatedAt:String(state.updatedAt || ''),
+    completedAt:String(state.completedAt || ''), backupName:String(state.backupName || ''),
+    backupCreatedAt:String(state.backupCreatedAt || ''), lastBatchRows:Number(state.lastBatchRows) || 0,
+    lastBatchVerified:state.lastBatchVerified === true,
+    lastBatchChecksum:String(state.lastBatchChecksum || ''),
+    lastError:String(state.lastError || ''),
+    message:String(state.message || '')
+  };
+}
+function membersMigrationDeterministicUuid_(memberId) {
+  const key = normalizeId_(memberId);
+  if (!key) throw new Error('A MemberID is required to derive a stable migration key.');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'BADMINWOY:public.members:v1:' + key, Utilities.Charset.UTF_8);
+  let hex = digest.slice(0,16).map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
+  hex = hex.slice(0,12) + '5' + hex.slice(13);
+  const variant = ((parseInt(hex.charAt(16),16) & 3) | 8).toString(16);
+  hex = hex.slice(0,16) + variant + hex.slice(17);
+  return hex.slice(0,8) + '-' + hex.slice(8,12) + '-' + hex.slice(12,16) + '-' + hex.slice(16,20) + '-' + hex.slice(20,32);
+}
+function membersMigrationPinSalt_(runId, memberId) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'BADMINWOY:MEMBERS-PIN-MIGRATION:v1:' + String(runId) + ':' + normalizeId_(memberId), Utilities.Charset.UTF_8);
+  return digest.map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
+}
+function membersMigrationPreparedPin_(rawPin, memberId, runId) {
+  const value = membersMigrationCellValue_('PIN', rawPin).trim();
+  if (!value) return null;
+  if (isHashedPin_(value) && membersMigrationStoredPinIsValid_(value)) return value;
+  const normalized = normalizePin_(rawPin);
+  if (!/^\d{6}$/.test(normalized)) throw new Error('A PIN value failed server-side validation. No PIN value was logged or returned.');
+  // Stable per-run salt makes a retry produce the same payload after a lost RPC.
+  return hashPin_(normalized, membersMigrationPinSalt_(runId, memberId));
+}
+function membersMigrationBuildPayload_(rows, runId) {
+  const fields = APP.SHEETS.Members.slice();
+  return (rows || []).map(row => {
+    const memberId = normalizeId_(row.MemberID);
+    if (!memberId) throw new Error('A source row is missing MemberID. Rerun preflight; no row data was exposed.');
+    const record = {id:membersMigrationDeterministicUuid_(memberId)};
+    fields.forEach(field => {
+      if (field === 'PIN') record.PIN = membersMigrationPreparedPin_(row.PIN, memberId, runId);
+      else record[field] = membersMigrationCellValue_(field, row[field]);
+    });
+    return record;
+  });
+}
+function supabaseUpsertMembersBatch_(records) {
+  if (!Array.isArray(records) || !records.length || records.length > BWY_MEMBERS_MIGRATION_BATCH_SIZE_) throw new Error('Invalid Members batch size.');
+  const config = getSupabaseBackendConfig_();
+  if (!config.configured || config.invalid) throw new Error(config.message || 'Supabase server credentials are unavailable.');
+  const headers = {apikey:config.secretKey, Accept:'application/json', 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal'};
+  if (config.keyType === 'legacy_service_role') headers.Authorization = 'Bearer ' + config.secretKey;
+  const response = UrlFetchApp.fetch(config.url + '/rest/v1/members?on_conflict=id', {
+    method:'post', headers:headers, contentType:'application/json; charset=utf-8',
+    payload:JSON.stringify(records), muteHttpExceptions:true, followRedirects:false,
+    validateHttpsCertificates:true, timeoutSeconds:25
+  });
+  const status = Number(response.getResponseCode());
+  if (status < 200 || status >= 300) throw new Error('Supabase Members batch upsert failed with HTTP ' + status + '. Response body and credentials were intentionally withheld. The checkpoint is retained for safe inspection or retry.');
+  return {httpStatus:status};
+}
+function supabaseVerifyMembersBatch_(records) {
+  const fields = ['id'].concat(APP.SHEETS.Members);
+  const ids = (records || []).map(record => String(record.id));
+  if (!ids.length || ids.length > BWY_MEMBERS_MIGRATION_BATCH_SIZE_) throw new Error('Invalid Members verification batch.');
+  const query = '?select=' + encodeURIComponent(fields.join(',')) + '&id=in.(' + ids.join(',') + ')';
+  const response = supabaseRestGet_('members', query);
+  const status = Number(response.getResponseCode());
+  if (status !== 200) throw new Error('Supabase Members read-back verification failed with HTTP ' + status + '. No row values were logged or returned.');
+  let actual;
+  try { actual = JSON.parse(response.getContentText() || '[]'); } catch (error) { throw new Error('Supabase Members read-back returned invalid JSON.'); }
+  if (!Array.isArray(actual)) throw new Error('Supabase Members read-back returned an unexpected response type.');
+  const byId = new Map(actual.map(row => [String(row && row.id || ''), row]));
+  const mismatchedFields = new Set();
+  let verifiedRows = 0;
+  records.forEach(expected => {
+    const found = byId.get(String(expected.id));
+    if (!found) { mismatchedFields.add('row'); return; }
+    let valid = true;
+    fields.forEach(field => {
+      const expectedValue = expected[field] === undefined ? null : expected[field];
+      const actualValue = found[field] === undefined ? null : found[field];
+      const same = expectedValue === null || actualValue === null
+        ? expectedValue === actualValue
+        : String(expectedValue) === String(actualValue);
+      if (!same) { valid = false; mismatchedFields.add(field); }
+    });
+    if (valid) verifiedRows++;
+  });
+  return {valid:verifiedRows === records.length && actual.length === records.length, verifiedRows:verifiedRows, mismatchFields:Array.from(mismatchedFields)};
+}
+function membersMigrationSourceAuditForRun_(state) {
+  // Reuse all source-side preflight rules. The live sheet is checked on every
+  // batch, while the immutable, verified Drive backup is the actual import
+  // source. This closes the race where a user edits the live sheet between an
+  // audit and the Supabase upsert.
+  const preview = buildMembersMigrationPreflight_();
+  const sourceBlockers = (preview.blockers || []).filter(message =>
+    !/^Supabase public\.members already contains \d+ row\(s\);/.test(String(message)) &&
+    !/^Supabase exact member count is unavailable;/.test(String(message))
+  );
+  const liveRows = readMembersMigrationSourceRows_(getSS_());
+  const snapshotRows = readMembersMigrationBackupRows_(state.backupId);
+  const fields = APP.SHEETS.Members.slice();
+  const config = getSupabaseBackendConfig_();
+  const fingerprint = membersMigrationHmacFingerprint_(liveRows, fields, config, state.fingerprintKeySource);
+  const snapshotFingerprint = membersMigrationHmacFingerprint_(snapshotRows, fields, config, state.fingerprintKeySource);
+  const candidates = snapshotRows.filter(row => normalizeId_(row.MemberID)).sort((a,b) => normalizeId_(a.MemberID).localeCompare(normalizeId_(b.MemberID)));
+  return {preview:preview, sourceRows:liveRows, snapshotRows:snapshotRows, candidates:candidates, sourceBlockers:sourceBlockers, fingerprint:fingerprint, snapshotFingerprint:snapshotFingerprint};
+}
+function apiAdminGetMembersMigrationStatus(token) {
+  requireAdmin_(token);
+  try { return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(membersMigrationLoadState_())}); }
+  catch (error) { return diagnosticsRpcSafeValue_({success:false, error:String(error && error.message || error).slice(0,300)}); }
+}
+function apiAdminStartMembersMigration(confirmation, expectedFingerprint, token) {
+  requireAdmin_(token);
+  if (String(confirmation || '').trim() !== 'IMPORT MEMBERS') throw new Error('Migration confirmation did not match. Type IMPORT MEMBERS exactly.');
+  const fingerprintInput = String(expectedFingerprint || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(fingerprintInput)) throw new Error('The preflight fingerprint is missing or invalid. Run the dry-run preview again.');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Another BADMINWOY operation is running. Wait briefly and try again.');
+  try {
+    const existing = membersMigrationLoadState_();
+    if (existing) throw new Error('A Members migration checkpoint already exists with status ' + existing.status + '. Resume or inspect that run; do not start a second migration.');
+    const preview = buildMembersMigrationPreflight_();
+    if (preview.status !== 'READY' || preview.fingerprint !== fingerprintInput) throw new Error('The current Members source no longer matches the READY preview, or a blocker exists. Run a fresh dry-run preview before starting.');
+    if (preview.supabaseExistingRows !== 0) throw new Error('The Supabase Members target is not empty. A first-time import is blocked.');
+    const props = PropertiesService.getScriptProperties();
+    // A legacy plaintext PIN requires the current app pepper. Initialize it
+    // server-side if it did not exist; the run retains the original fingerprint key source.
+    if (Number(preview.legacyPlaintextPinRows) > 0 && !String(props.getProperty('BWY_PIN_PEPPER') || '').trim()) getPinPepper_();
+    if ((Number(preview.hmacPinRows) > 0 || Number(preview.legacyPlaintextPinRows) > 0) && !String(props.getProperty('BWY_PIN_PEPPER') || '').trim()) throw new Error('BWY_PIN_PEPPER is required before importing PIN data.');
+    // Create a fresh, integrity-verified Google Drive snapshot before any
+    // Supabase write. The application data remains on Google Sheets.
+    const backup = createBadminwoyBackup_('PRE_MEMBERS_MIGRATION');
+    if (!backup || backup.verified !== true || !backup.id || !backup.name) {
+      throw new Error('The pre-migration Google Drive backup did not return a verified snapshot reference. No migration checkpoint was started and no Supabase rows were written.');
+    }
+    const verifiedPreview = buildMembersMigrationPreflight_();
+    const migrationFields = APP.SHEETS.Members.slice();
+    const postBackupRows = readMembersMigrationSourceRows_(getSS_());
+    const postBackupFingerprint = membersMigrationHmacFingerprint_(postBackupRows, migrationFields, getSupabaseBackendConfig_(), preview.fingerprintKeySource);
+    const snapshotRows = readMembersMigrationBackupRows_(backup.id);
+    const snapshotFingerprint = membersMigrationHmacFingerprint_(snapshotRows, migrationFields, getSupabaseBackendConfig_(), preview.fingerprintKeySource);
+    const nonTargetBlockers = (verifiedPreview.blockers || []).filter(message => !/^Supabase public\.members already contains \d+ row\(s\);/.test(String(message)));
+    if (nonTargetBlockers.length || verifiedPreview.supabaseExistingRows !== 0 || postBackupFingerprint.status !== 'READY' || postBackupFingerprint.value !== fingerprintInput || snapshotFingerprint.status !== 'READY' || snapshotFingerprint.value !== fingerprintInput) {
+      throw new Error('The live Members source, verified backup snapshot or Supabase target changed while the safety backup was being created. No migration checkpoint was started. Run preflight again and review the backup.');
+    }
+    const runId = Utilities.getUuid();
+    const state = {
+      schemaVersion:1, runId:runId, status:'IN_PROGRESS', totalRows:Number(verifiedPreview.candidateRows),
+      processedRows:0, batchSize:BWY_MEMBERS_MIGRATION_BATCH_SIZE_, sourceFingerprint:fingerprintInput,
+      fingerprintKeySource:String(preview.fingerprintKeySource || 'BWY_PIN_PEPPER'),
+      backupId:String(backup.id || ''), backupName:String(backup.name || ''), backupCreatedAt:String(backup.createdAt || ''),
+      startedAt:new Date().toISOString(), updatedAt:new Date().toISOString(), completedAt:'',
+      pendingBatch:null, lastBatchRows:0, lastBatchVerified:false, lastBatchChecksum:'',
+      lastError:'', message:'A fresh integrity-verified Google Sheets backup was created. The migration checkpoint is initialized; no Members rows have been imported yet.'
+    };
+    membersMigrationSaveState_(state);
+    return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+  } finally { lock.releaseLock(); }
+}
+function apiAdminRunMembersMigrationBatch(runId, token) {
+  requireAdmin_(token);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Error('Another BADMINWOY operation is running. Wait briefly and try the next batch again.');
+  let state = null;
+  try {
+    state = membersMigrationLoadState_();
+    if (!state) throw new Error('No Members migration checkpoint exists. Run the Admin preflight and explicitly start a migration first.');
+    if (String(runId || '') !== String(state.runId)) throw new Error('Migration run ID does not match the active checkpoint. Refresh migration status.');
+    if (state.status === 'COMPLETED') return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    if (!BWY_MEMBERS_MIGRATION_ALLOWED_RETRY_STATES_.includes(state.status)) throw new Error('Migration is paused with status ' + state.status + '. Review the checkpoint and reconcile before continuing.');
+
+    const audit = membersMigrationSourceAuditForRun_(state);
+    if (audit.fingerprint.status !== 'READY' || audit.fingerprint.value !== state.sourceFingerprint) {
+      state.status = 'PAUSED_SOURCE_CHANGED';
+      state.lastError = 'The live Members source fingerprint changed after migration start. No new batch was written. Restore/reconcile the source snapshot before continuing.';
+      state.message = state.lastError;
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+    if (audit.snapshotFingerprint.status !== 'READY' || audit.snapshotFingerprint.value !== state.sourceFingerprint) {
+      state.status = 'PAUSED_BACKUP_INVALID';
+      state.lastError = 'The immutable pre-migration backup no longer matches the approved source fingerprint. No new batch was written.';
+      state.message = 'Migration paused because the backup snapshot could not be verified against the approved source.';
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+    if (audit.sourceBlockers.length) {
+      state.status = 'PAUSED_SOURCE_INVALID';
+      state.lastError = 'Source validation no longer passes: ' + audit.sourceBlockers.join(' | ');
+      state.message = 'Migration paused before writing another batch. Correct source findings and reconcile the checkpoint.';
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+    if (audit.candidates.length !== state.totalRows) {
+      state.status = 'PAUSED_SOURCE_CHANGED';
+      state.lastError = 'The source candidate count changed after migration start.';
+      state.message = 'Migration paused. No additional rows were written.';
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+
+    const currentCount = audit.preview.supabaseExistingRows;
+    if (!Number.isSafeInteger(currentCount)) {
+      state.status = 'PAUSED_CONNECTIVITY';
+      state.lastError = 'Supabase exact row count is unavailable. Retry after connectivity is restored.';
+      state.message = state.lastError;
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+
+    let pending = state.pendingBatch;
+    if (!pending) {
+      if (currentCount !== state.processedRows) {
+        state.status = 'PAUSED_COUNT_MISMATCH';
+        state.lastError = 'Supabase contains ' + currentCount + ' rows while the checkpoint expects ' + state.processedRows + '. No write was attempted.';
+        state.message = 'Migration paused because the target count does not match the checkpoint.';
+        membersMigrationSaveState_(state);
+        return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+      }
+      if (state.processedRows >= state.totalRows) {
+        state.status = 'COMPLETED';
+        state.completedAt = new Date().toISOString();
+        state.message = 'All Members rows have already been imported and verified.';
+        membersMigrationSaveState_(state);
+        return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+      }
+      pending = {start:state.processedRows, end:Math.min(state.totalRows,state.processedRows + state.batchSize), createdAt:new Date().toISOString()};
+      state.pendingBatch = pending;
+      state.status = 'BATCH_PENDING';
+      state.message = 'A batch checkpoint has been saved. The next operation is idempotent and can be safely retried.';
+      membersMigrationSaveState_(state);
+    } else {
+      if (!Number.isSafeInteger(pending.start) || !Number.isSafeInteger(pending.end) || pending.start !== state.processedRows || pending.end <= pending.start || pending.end > state.totalRows) {
+        state.status = 'PAUSED_CHECKPOINT_INVALID';
+        state.lastError = 'Pending batch checkpoint boundaries are invalid.';
+        state.message = 'Migration paused. Do not create a new run or delete the target rows.';
+        membersMigrationSaveState_(state);
+        return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+      }
+      if (currentCount !== state.processedRows && currentCount !== pending.end) {
+        state.status = 'PAUSED_COUNT_MISMATCH';
+        state.lastError = 'Supabase contains ' + currentCount + ' rows; the pending batch expects either ' + state.processedRows + ' or ' + pending.end + '. No further write was attempted.';
+        state.message = 'Migration paused because the pending batch cannot be reconciled automatically.';
+        membersMigrationSaveState_(state);
+        return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+      }
+    }
+
+    const batchRows = audit.candidates.slice(pending.start,pending.end);
+    const payload = membersMigrationBuildPayload_(batchRows,state.runId);
+    const checksumPayload = JSON.stringify(payload);
+    const pinPepper = String(PropertiesService.getScriptProperties().getProperty('BWY_PIN_PEPPER') || '');
+    const config = getSupabaseBackendConfig_();
+    const checksumKey = pinPepper || String(config.secretKey || '');
+    const checksumBytes = Utilities.computeHmacSha256Signature(checksumPayload,checksumKey,Utilities.Charset.UTF_8);
+    const batchChecksum = checksumBytes.map(byte => ('0' + ((Number(byte) & 255).toString(16))).slice(-2)).join('');
+
+    // Replay the same deterministic IDs and per-run PIN salts after uncertain
+    // RPC/network outcomes; merge-duplicates updates only the same staged rows.
+    supabaseUpsertMembersBatch_(payload);
+    const verification = supabaseVerifyMembersBatch_(payload);
+    if (!verification.valid) {
+      state.status = 'PAUSED_VERIFY_FAILED';
+      state.lastError = 'Read-back verification failed for ' + (payload.length-verification.verifiedRows) + ' row(s). Mismatched fields: ' + verification.mismatchFields.join(', ') + '. Values were not exposed. The pending batch is retained for controlled retry.';
+      state.message = 'Supabase accepted a batch, but exact read-back verification did not pass. Do not switch the production source.';
+      state.lastBatchVerified = false;
+      state.lastBatchChecksum = batchChecksum;
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+    const countAfter = supabaseReadOnlyMembersCount_();
+    if (!countAfter || countAfter.status !== 'PASS' || countAfter.memberCount !== pending.end) {
+      state.status = 'PAUSED_COUNT_MISMATCH';
+      state.lastError = 'Batch read-back matched, but the exact target count did not equal ' + pending.end + '. The checkpoint was not advanced.';
+      state.message = 'Batch content verification passed, but count reconciliation requires review.';
+      state.lastBatchVerified = true;
+      state.lastBatchChecksum = batchChecksum;
+      membersMigrationSaveState_(state);
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+
+    state.processedRows = pending.end;
+    state.pendingBatch = null;
+    state.lastBatchRows = payload.length;
+    state.lastBatchVerified = true;
+    state.lastBatchChecksum = batchChecksum;
+    state.lastError = '';
+    if (state.processedRows >= state.totalRows) {
+      state.status = 'COMPLETED';
+      state.completedAt = new Date().toISOString();
+      state.message = 'Members migration completed. Every batch passed exact field read-back verification and the final Supabase count matches the source.';
+    } else {
+      state.status = 'IN_PROGRESS';
+      state.message = 'Verified ' + state.processedRows + ' of ' + state.totalRows + ' Members rows. Continue with the next batch when ready.';
+    }
+    membersMigrationSaveState_(state);
+    return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+  } catch (error) {
+    if (state) {
+      const errorMessage = String(error && error.message || error || 'Unknown migration error');
+      const backupInvalid = errorMessage.indexOf('MEMBERS_BACKUP_INVALID:') === 0;
+      state.status = backupInvalid ? 'PAUSED_BACKUP_INVALID' : 'PAUSED_RETRYABLE';
+      state.lastError = errorMessage.slice(0,400);
+      state.message = backupInvalid
+        ? 'The migration backup failed its schema integrity check. No new batch was written; review the backup before any manual recovery.'
+        : 'The migration batch did not complete cleanly. Its checkpoint was retained. Review the message and retry the same batch only after the underlying issue is resolved.';
+      try { membersMigrationSaveState_(state); } catch (checkpointError) {}
+      return diagnosticsRpcSafeValue_({success:true, migration:membersMigrationPublicState_(state)});
+    }
+    throw error;
+  } finally { lock.releaseLock(); }
+}
+
 function apiAdminPreviewMembersMigration(token) {
   requireAdmin_(token);
   try {
@@ -9326,9 +9806,9 @@ function buildAdminSystemHealthReport_() {
   recordCheck_('Community and notification integrity','SKIPPED','This build does not yet validate message-to-member references, notification payload contracts or unread-state consistency.');
   recordCheck_('Frontend navigation and browser runtime','SKIPPED','Server-side Diagnostics cannot inspect the active browser DOM, event listeners, viewport layout or mobile runtime. Use the static source audit and real-device QA.');
 
-  const apiFunctions=['apiGetBuildInfo','apiLogin','apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap','apiGetLiveGameDayScores','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiReportClientError'];
+  const apiFunctions=['apiGetBuildInfo','apiLogin','apiGetAppData','apiGetCoreAppData','apiGetFinanceDetails','apiGetAttendanceCashEntries','apiGetDashboardBootstrap','apiGetLiveGameDayScores','apiAdminGetSystemHealth','apiAdminPreviewMembersMigration','apiAdminGetMembersMigrationStatus','apiAdminStartMembersMigration','apiAdminRunMembersMigrationBatch','apiAdminCreateBackup','apiAdminListBackups','apiAdminVerifyBackup','apiAdminRestoreBackup','apiReportClientError'];
   // Check direct declarations: Apps Script server globals are resolved at compile time.
-  const directAvailability={apiGetBuildInfo:typeof apiGetBuildInfo==='function',apiLogin:typeof apiLogin==='function',apiGetAppData:typeof apiGetAppData==='function',apiGetCoreAppData:typeof apiGetCoreAppData==='function',apiGetFinanceDetails:typeof apiGetFinanceDetails==='function',apiGetAttendanceCashEntries:typeof apiGetAttendanceCashEntries==='function',apiGetDashboardBootstrap:typeof apiGetDashboardBootstrap==='function',apiGetLiveGameDayScores:typeof apiGetLiveGameDayScores==='function',apiAdminGetSystemHealth:typeof apiAdminGetSystemHealth==='function',apiAdminPreviewMembersMigration:typeof apiAdminPreviewMembersMigration==='function',apiAdminCreateBackup:typeof apiAdminCreateBackup==='function',apiAdminListBackups:typeof apiAdminListBackups==='function',apiAdminVerifyBackup:typeof apiAdminVerifyBackup==='function',apiAdminRestoreBackup:typeof apiAdminRestoreBackup==='function',apiReportClientError:typeof apiReportClientError==='function'};
+  const directAvailability={apiGetBuildInfo:typeof apiGetBuildInfo==='function',apiLogin:typeof apiLogin==='function',apiGetAppData:typeof apiGetAppData==='function',apiGetCoreAppData:typeof apiGetCoreAppData==='function',apiGetFinanceDetails:typeof apiGetFinanceDetails==='function',apiGetAttendanceCashEntries:typeof apiGetAttendanceCashEntries==='function',apiGetDashboardBootstrap:typeof apiGetDashboardBootstrap==='function',apiGetLiveGameDayScores:typeof apiGetLiveGameDayScores==='function',apiAdminGetSystemHealth:typeof apiAdminGetSystemHealth==='function',apiAdminPreviewMembersMigration:typeof apiAdminPreviewMembersMigration==='function',apiAdminGetMembersMigrationStatus:typeof apiAdminGetMembersMigrationStatus==='function',apiAdminStartMembersMigration:typeof apiAdminStartMembersMigration==='function',apiAdminRunMembersMigrationBatch:typeof apiAdminRunMembersMigrationBatch==='function',apiAdminCreateBackup:typeof apiAdminCreateBackup==='function',apiAdminListBackups:typeof apiAdminListBackups==='function',apiAdminVerifyBackup:typeof apiAdminVerifyBackup==='function',apiAdminRestoreBackup:typeof apiAdminRestoreBackup==='function',apiReportClientError:typeof apiReportClientError==='function'};
   const unavailableApis=apiFunctions.filter(name=>directAvailability[name]!==true);
   if(unavailableApis.length){critical.push('Required backend APIs are unavailable: '+unavailableApis.join(', '));recordCheck_('Backend API availability','CRITICAL',unavailableApis.join(', '));}
   else recordCheck_('Backend API availability','OK',apiFunctions.length+' required endpoints are present.');
