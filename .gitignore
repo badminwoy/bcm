@@ -27,3 +27,14 @@ Thumbs.db
 # Local editor settings
 .vscode/
 .idea/
+
+# Supabase local development artifacts
+supabase/.temp/
+supabase/.branches/
+.env.local
+.env.production
+
+# Local database exports / dumps (never commit production data)
+*.dump
+*.sql.gz
+*.csv

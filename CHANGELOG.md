@@ -27,3 +27,12 @@
 - New spreadsheet field is appended only when absent; existing headers/data are not rewritten.
 - Progress shimmer and rotation respect `prefers-reduced-motion`; functional progress updates remain active.
 - Deploy the four application source files together.
+
+
+## Repository database foundation (schema package; app remains v26.52.3)
+
+- Added a PostgreSQL/Supabase schema for all 57 tables identified in the actual v26.52.3 backend source.
+- Preserved original Google Sheets field names, adding a generated UUID row key and using compatibility-first TEXT source columns.
+- Enabled RLS and revoked browser-role grants by default; no public policies are created.
+- Added schema inventory, verification SQL, Supabase setup guide, and a versioned Supabase migration.
+- No production data was exported, and the existing Apps Script application is not connected to Supabase by this schema-only package.

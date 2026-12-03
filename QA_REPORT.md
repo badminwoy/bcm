@@ -54,3 +54,16 @@ PASS: SHA-256 manifest covers and verifies the nine other release files (manifes
 ## Test honesty
 
 A static or mocked test is not evidence of a successful production deployment. No live Apps Script request, real spreadsheet row, browser-rendered visual result or production business workflow is marked as tested here.
+
+
+## Database foundation QA (schema generation only)
+
+- **Table inventory:** PASS — 57 tables extracted from actual v26.52.3 `Code.gs` schema declarations.
+- **Column inventory:** PASS — exact source header names retained, including `AIReplyToID` in `ForumMessages` and `ClubFeedComments`; full 10-field `SystemErrors` schema used.
+- **Schema posture:** PASS — one generated UUID primary key per table, compatibility-first TEXT fields, non-unique lookup indexes, RLS enabled and browser-role grants revoked.
+- **Sensitive data handling:** PASS — `Members.PIN` and `Settings.Value` are marked for restricted migration.
+- **SQL execution:** NOT RUN — requires a Supabase project controlled by the repository owner.
+- **Live database connection:** NOT IMPLEMENTED — current application continues to use Google Apps Script and Google Sheets.
+- **Production data migration:** NOT RUN — no spreadsheet data was accessed or copied.
+
+This is a database-schema foundation only, not proof of a live Supabase deployment or app integration.

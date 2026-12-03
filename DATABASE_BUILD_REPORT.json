@@ -1,0 +1,992 @@
+{
+  "repository_package": "BADMINWOY v26.52.3 GitHub Database Foundation",
+  "application_version": "26.52.3",
+  "application_build_signature": "26.52.3_COMMUNITY_NAV-01",
+  "package_scope": "Supabase/PostgreSQL schema-only foundation; no application runtime switch",
+  "source_of_truth": "Code.gs inside the v26.52.3 GitHub repository package",
+  "database": {
+    "engine_target": "Supabase PostgreSQL",
+    "table_count": 57,
+    "core_app_sheets_count": 20,
+    "source_column_count": 608,
+    "additional_database_row_key": "id UUID PRIMARY KEY DEFAULT gen_random_uuid()",
+    "source_column_type_policy": "TEXT for compatibility-first import; normalize after real data audit",
+    "row_level_security": "Enabled for all generated tables; no anon/authenticated grants or public policies; service_role grant for trusted backend only",
+    "foreign_keys": "Not added; production data relationships must be audited before constraints",
+    "production_data_imported": false,
+    "app_connected_to_supabase": false,
+    "lazy_module_tables_count": 37
+  },
+  "checks": {
+    "source_table_inventory": "PASS (57 unique Sheets-backed tables extracted)",
+    "all_tables_have_columns": "PASS",
+    "unique_postgres_table_names": "PASS",
+    "all_source_columns_text": "PASS (intentional compatibility design)",
+    "RLS_statements": "PASS (one enable, revoke and service_role grant per table)",
+    "sensitive_columns_documented": "PASS (Members.PIN and Settings.Value)",
+    "schema_sql_file": "PASS",
+    "supabase_migration_file": "PASS",
+    "verify_sql_file": "PASS"
+  },
+  "not_completed": [
+    "Supabase project creation and live SQL execution (requires user account)",
+    "Application runtime connection to Supabase",
+    "Google Sheets data export/import",
+    "PIN hash and secret settings data migration",
+    "Google Drive media migration",
+    "Database adapter and authentication/RLS policy implementation",
+    "Live RLS and application regression tests"
+  ],
+  "tables": [
+    {
+      "sheet_name": "AcademyProgress",
+      "postgres_table": "academy_progress",
+      "columns": [
+        "ProgressID",
+        "MemberID",
+        "LessonID",
+        "Status",
+        "StartedAt",
+        "CompletedAt",
+        "LastViewedAt",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "AcademyQuizAttempts",
+      "postgres_table": "academy_quiz_attempts",
+      "columns": [
+        "AttemptID",
+        "MemberID",
+        "LessonID",
+        "Score",
+        "TotalQuestions",
+        "CorrectAnswers",
+        "Passed",
+        "AttemptAt"
+      ]
+    },
+    {
+      "sheet_name": "AcademyTrainingLogs",
+      "postgres_table": "academy_training_logs",
+      "columns": [
+        "TrainingID",
+        "MemberID",
+        "DrillID",
+        "DrillName",
+        "CompletedSteps",
+        "TotalSteps",
+        "CompletedAt"
+      ]
+    },
+    {
+      "sheet_name": "ActivityLogs",
+      "postgres_table": "activity_logs",
+      "columns": [
+        "LogID",
+        "DateTime",
+        "ActorID",
+        "ActorName",
+        "Action",
+        "Module",
+        "TargetID",
+        "Details"
+      ]
+    },
+    {
+      "sheet_name": "ArcadeScores",
+      "postgres_table": "arcade_scores",
+      "columns": [
+        "AttemptID",
+        "MemberID",
+        "MemberName",
+        "Level",
+        "Pairs",
+        "Moves",
+        "DurationSeconds",
+        "Score",
+        "CreatedAt",
+        "GameID",
+        "Lines"
+      ]
+    },
+    {
+      "sheet_name": "Attendance",
+      "postgres_table": "attendance",
+      "columns": [
+        "AttendanceID",
+        "SessionID",
+        "MemberID",
+        "MemberName",
+        "Response",
+        "ActualStatus",
+        "Fee",
+        "PaymentStatus",
+        "UpdatedAt",
+        "CourtFee",
+        "ShuttleFee",
+        "AdminFee",
+        "PaidAmount",
+        "SponsorPartner",
+        "PartnerPaymentID",
+        "BillEmailSentAt",
+        "BillEmailStatus",
+        "BillEmailAttempts"
+      ]
+    },
+    {
+      "sheet_name": "BWY_BWFWorldRankings",
+      "postgres_table": "bwy_bwf_world_rankings",
+      "columns": [
+        "Discipline",
+        "Rank",
+        "Player",
+        "Country",
+        "Points",
+        "RankingDate",
+        "Source",
+        "SourceUrl",
+        "UpdatedAt",
+        "UpdatedBy"
+      ]
+    },
+    {
+      "sheet_name": "BWY_CoachDrillLogs",
+      "postgres_table": "bwy_coach_drill_logs",
+      "columns": [
+        "ExecutionID",
+        "PlanID",
+        "SessionID",
+        "BlockIndex",
+        "BlockType",
+        "BlockTitle",
+        "LessonID",
+        "DrillID",
+        "PlannedMinutes",
+        "ActualMinutes",
+        "ParticipantCount",
+        "Status",
+        "Notes",
+        "IdempotencyKey",
+        "ExecutedAt",
+        "RecordedBy"
+      ]
+    },
+    {
+      "sheet_name": "BWY_CoachSessionPlans",
+      "postgres_table": "bwy_coach_session_plans",
+      "columns": [
+        "PlanID",
+        "SessionID",
+        "Status",
+        "FocusSkillsJSON",
+        "BlocksJSON",
+        "CoachNotes",
+        "CreatedAt",
+        "UpdatedAt",
+        "CreatedBy",
+        "ApprovedAt",
+        "ApprovedBy",
+        "CompletedAt",
+        "ReviewPresentCount",
+        "ReviewAbsentCount",
+        "ReviewUnmarkedCount",
+        "ReviewCompletedBlocks",
+        "ReviewTotalBlocks",
+        "CoachRating",
+        "ReviewNotes",
+        "NextFocus",
+        "ReviewedAt",
+        "ReviewedBy"
+      ]
+    },
+    {
+      "sheet_name": "BWY_CoachingCycleFeedback",
+      "postgres_table": "bwy_coaching_cycle_feedback",
+      "columns": [
+        "FeedbackID",
+        "CycleID",
+        "MemberID",
+        "Rating",
+        "Strengths",
+        "NextFocus",
+        "Summary",
+        "CoachID",
+        "CoachName",
+        "CreatedAt",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "BWY_CoachingCycles",
+      "postgres_table": "bwy_coaching_cycles",
+      "columns": [
+        "CycleID",
+        "Title",
+        "FocusSkill",
+        "StartDate",
+        "EndDate",
+        "TargetSessions",
+        "Status",
+        "CoachNotes",
+        "SessionIDsJSON",
+        "MemberIDsJSON",
+        "CreatedAt",
+        "UpdatedAt",
+        "CreatedBy",
+        "ActivatedAt",
+        "CompletedAt",
+        "ArchivedAt"
+      ]
+    },
+    {
+      "sheet_name": "BWY_PlayerDevelopmentPrefs",
+      "postgres_table": "bwy_player_development_prefs",
+      "columns": [
+        "MemberID",
+        "InAppEnabled",
+        "EmailEnabled",
+        "ReassessmentEnabled",
+        "CoachingFollowupEnabled",
+        "GoalDueEnabled",
+        "AcademyProgressEnabled",
+        "TrainingCheckinEnabled",
+        "MonthlyDigestEnabled",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "BWY_PlayerReminderState",
+      "postgres_table": "bwy_player_reminder_state",
+      "columns": [
+        "ReminderKey",
+        "MemberID",
+        "ReminderType",
+        "RelatedID",
+        "InAppSentAt",
+        "EmailSentAt",
+        "CreatedAt",
+        "UpdatedAt",
+        "LastError"
+      ]
+    },
+    {
+      "sheet_name": "ChessRooms",
+      "postgres_table": "chess_rooms",
+      "columns": [
+        "RoomID",
+        "RoomCode",
+        "Status",
+        "WhiteMemberID",
+        "WhiteName",
+        "BlackMemberID",
+        "BlackName",
+        "Fen",
+        "Ply",
+        "LastMove",
+        "WinnerMemberID",
+        "CreatedAt",
+        "UpdatedAt",
+        "ExpiresAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubAwards",
+      "postgres_table": "club_awards",
+      "columns": [
+        "AwardID",
+        "Month",
+        "MemberID",
+        "Category",
+        "Score",
+        "Notes",
+        "CreatedBy",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubBadges",
+      "postgres_table": "club_badges",
+      "columns": [
+        "BadgeID",
+        "Title",
+        "Description",
+        "Metric",
+        "Threshold",
+        "Enabled"
+      ]
+    },
+    {
+      "sheet_name": "ClubBankAccounts",
+      "postgres_table": "club_bank_accounts",
+      "columns": [
+        "BankAccountID",
+        "BankName",
+        "AccountNumber",
+        "AccountHolder",
+        "AccountLabel",
+        "Active",
+        "IsDefault",
+        "CreatedAt",
+        "UpdatedAt",
+        "UpdatedBy"
+      ]
+    },
+    {
+      "sheet_name": "ClubFeedAttachments",
+      "postgres_table": "club_feed_attachments",
+      "columns": [
+        "AttachmentID",
+        "PostID",
+        "MemberID",
+        "DriveFileID",
+        "OriginalFileName",
+        "MimeType",
+        "FileSize",
+        "Caption",
+        "CreatedAt",
+        "Status",
+        "UploadKey"
+      ]
+    },
+    {
+      "sheet_name": "ClubFeedComments",
+      "postgres_table": "club_feed_comments",
+      "columns": [
+        "CommentID",
+        "PostID",
+        "MemberID",
+        "MemberName",
+        "Comment",
+        "CreatedAt",
+        "Status",
+        "ParentCommentID",
+        "ThreadID",
+        "AIReplyToID"
+      ]
+    },
+    {
+      "sheet_name": "ClubFeedPosts",
+      "postgres_table": "club_feed_posts",
+      "columns": [
+        "PostID",
+        "DateTime",
+        "MemberID",
+        "MemberName",
+        "Message",
+        "Status",
+        "DeletedAt",
+        "DeletedBy",
+        "VideoURL",
+        "YouTubeVideoID",
+        "PostType"
+      ]
+    },
+    {
+      "sheet_name": "ClubFeedReactions",
+      "postgres_table": "club_feed_reactions",
+      "columns": [
+        "ReactionID",
+        "PostID",
+        "MemberID",
+        "MemberName",
+        "Reaction",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubFeedSaves",
+      "postgres_table": "club_feed_saves",
+      "columns": [
+        "SaveID",
+        "PostID",
+        "MemberID",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubSeasonStandings",
+      "postgres_table": "club_season_standings",
+      "columns": [
+        "SnapshotID",
+        "SeasonID",
+        "Pool",
+        "MemberID",
+        "MemberName",
+        "Rank",
+        "Division",
+        "Matches",
+        "Wins",
+        "Draws",
+        "Losses",
+        "LeaguePoints",
+        "PointsFor",
+        "PointsAgainst",
+        "PointDiff",
+        "WinRate",
+        "Movement",
+        "PreviousDivision",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubSeasons",
+      "postgres_table": "club_seasons",
+      "columns": [
+        "SeasonID",
+        "Title",
+        "StartDate",
+        "EndDate",
+        "Status",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubStories",
+      "postgres_table": "club_stories",
+      "columns": [
+        "StoryID",
+        "MemberID",
+        "MemberName",
+        "Text",
+        "AttachmentID",
+        "CreatedAt",
+        "ExpiresAt",
+        "Status",
+        "Theme"
+      ]
+    },
+    {
+      "sheet_name": "ClubStoryAttachments",
+      "postgres_table": "club_story_attachments",
+      "columns": [
+        "AttachmentID",
+        "StoryID",
+        "MemberID",
+        "DriveFileID",
+        "OriginalFileName",
+        "MimeType",
+        "FileSize",
+        "CreatedAt",
+        "Status",
+        "UploadKey"
+      ]
+    },
+    {
+      "sheet_name": "ClubStoryReactions",
+      "postgres_table": "club_story_reactions",
+      "columns": [
+        "ReactionID",
+        "StoryID",
+        "MemberID",
+        "MemberName",
+        "Reaction",
+        "CreatedAt",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "ClubStoryViews",
+      "postgres_table": "club_story_views",
+      "columns": [
+        "ViewID",
+        "StoryID",
+        "MemberID",
+        "MemberName",
+        "ViewedAt"
+      ]
+    },
+    {
+      "sheet_name": "CommunityChatAttachments",
+      "postgres_table": "community_chat_attachments",
+      "columns": [
+        "AttachmentID",
+        "MessageID",
+        "MemberID",
+        "DriveFileID",
+        "OriginalFileName",
+        "MimeType",
+        "FileSize",
+        "Caption",
+        "CreatedAt",
+        "Status",
+        "UploadKey"
+      ]
+    },
+    {
+      "sheet_name": "CommunityComments",
+      "postgres_table": "community_comments",
+      "columns": [
+        "CommentID",
+        "MessageID",
+        "MemberID",
+        "MemberName",
+        "Comment",
+        "CreatedAt",
+        "Status"
+      ]
+    },
+    {
+      "sheet_name": "CommunityReactions",
+      "postgres_table": "community_reactions",
+      "columns": [
+        "ReactionID",
+        "MessageID",
+        "MemberID",
+        "MemberName",
+        "Reaction",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "DirectMessages",
+      "postgres_table": "direct_messages",
+      "columns": [
+        "MessageID",
+        "ConversationID",
+        "SenderID",
+        "SenderName",
+        "ReceiverID",
+        "ReceiverName",
+        "Message",
+        "CreatedAt",
+        "ReadAt",
+        "Status"
+      ]
+    },
+    {
+      "sheet_name": "ExpRecalcLogs",
+      "postgres_table": "exp_recalc_logs",
+      "columns": [
+        "RunID",
+        "RecalculatedAt",
+        "MemberID",
+        "MemberName",
+        "AttendanceXP",
+        "MatchXP",
+        "WinBonusXP",
+        "ExpAdjustment",
+        "TotalEXP",
+        "AttendanceSources",
+        "MatchSources",
+        "TriggeredBy"
+      ]
+    },
+    {
+      "sheet_name": "Expenses",
+      "postgres_table": "expenses",
+      "columns": [
+        "ExpenseID",
+        "Date",
+        "Category",
+        "Description",
+        "Amount",
+        "SessionID",
+        "PaidBy",
+        "MemberID",
+        "Notes",
+        "Status",
+        "IdempotencyKey"
+      ]
+    },
+    {
+      "sheet_name": "ForumMessages",
+      "postgres_table": "forum_messages",
+      "columns": [
+        "MessageID",
+        "DateTime",
+        "MemberID",
+        "MemberName",
+        "Message",
+        "AIReplyToID"
+      ]
+    },
+    {
+      "sheet_name": "ForumReadState",
+      "postgres_table": "forum_read_state",
+      "columns": [
+        "MemberID",
+        "LastReadMessageID",
+        "LastReadAt",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "GameEvents",
+      "postgres_table": "game_events",
+      "columns": [
+        "EventID",
+        "GameMatchID",
+        "SessionID",
+        "PointNo",
+        "WinnerTeam",
+        "ScoreA",
+        "ScoreB",
+        "ServingTeam",
+        "ServerID",
+        "ServerName",
+        "ServePosition",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "GameMatches",
+      "postgres_table": "game_matches",
+      "columns": [
+        "GameMatchID",
+        "SessionID",
+        "Date",
+        "Venue",
+        "CourtNo",
+        "Format",
+        "TeamA",
+        "TeamB",
+        "ScoreA",
+        "ScoreB",
+        "PointSequence",
+        "ServeTeam",
+        "ServePlayerID",
+        "ServeReceiverID",
+        "ServeTimeline",
+        "Status",
+        "MatchID",
+        "CreatedAt",
+        "StartedAt",
+        "EndedAt",
+        "Notes",
+        "ServeSelectionSavedAt",
+        "IntervalReachedAt",
+        "IntervalEndsAt",
+        "DurationMinutes"
+      ]
+    },
+    {
+      "sheet_name": "GameQueue",
+      "postgres_table": "game_queue",
+      "columns": [
+        "QueueID",
+        "SessionID",
+        "MemberID",
+        "MemberName",
+        "QueueStatus",
+        "MatchCount",
+        "LastPlayedAt",
+        "QueuedAt",
+        "CurrentGameMatchID",
+        "CourtNo",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "Matches",
+      "postgres_table": "matches",
+      "columns": [
+        "MatchID",
+        "Date",
+        "SessionID",
+        "Venue",
+        "Format",
+        "TeamA",
+        "TeamB",
+        "ScoreA",
+        "ScoreB",
+        "Winner",
+        "PlayerIDs",
+        "Notes",
+        "ServeTeam",
+        "ServePlayerID",
+        "ServePosition",
+        "ServeReceiverID",
+        "ServeTimeline",
+        "DurationMinutes"
+      ]
+    },
+    {
+      "sheet_name": "MemberKudos",
+      "postgres_table": "member_kudos",
+      "columns": [
+        "KudosID",
+        "FromMemberID",
+        "FromMemberName",
+        "ToMemberID",
+        "ToMemberName",
+        "Category",
+        "Message",
+        "CreatedAt",
+        "Status"
+      ]
+    },
+    {
+      "sheet_name": "MemberKudosResponses",
+      "postgres_table": "member_kudos_responses",
+      "columns": [
+        "ResponseID",
+        "KudosID",
+        "FromMemberID",
+        "FromMemberName",
+        "ToMemberID",
+        "Message",
+        "CreatedAt",
+        "UpdatedAt",
+        "Status"
+      ]
+    },
+    {
+      "sheet_name": "Members",
+      "postgres_table": "members",
+      "columns": [
+        "MemberID",
+        "Name",
+        "Username",
+        "Email",
+        "Phone",
+        "JoinDate",
+        "Status",
+        "Role",
+        "PIN",
+        "Notes",
+        "ProfilePicture",
+        "GearRacketBrand",
+        "GearRacketModel",
+        "GearShoeBrand",
+        "GearShoeModel"
+      ]
+    },
+    {
+      "sheet_name": "Merchandise",
+      "postgres_table": "merchandise",
+      "columns": [
+        "ProductID",
+        "Name",
+        "ProductType",
+        "Status",
+        "Price",
+        "ImageIDs",
+        "Active",
+        "CreatedAt",
+        "UpdatedAt",
+        "UpdatedBy"
+      ]
+    },
+    {
+      "sheet_name": "Notifications",
+      "postgres_table": "notifications",
+      "columns": [
+        "NotificationID",
+        "DateTime",
+        "Recipient",
+        "Type",
+        "Subject",
+        "Message",
+        "Status",
+        "RelatedID"
+      ]
+    },
+    {
+      "sheet_name": "Payments",
+      "postgres_table": "payments",
+      "columns": [
+        "PaymentID",
+        "Date",
+        "MemberID",
+        "MemberName",
+        "SessionID",
+        "Amount",
+        "Method",
+        "Status",
+        "Reference",
+        "Notes",
+        "IdempotencyKey",
+        "Source",
+        "Category",
+        "Description",
+        "CreatedBy"
+      ]
+    },
+    {
+      "sheet_name": "PlayerAdjustments",
+      "postgres_table": "player_adjustments",
+      "columns": [
+        "MemberID",
+        "MatchesAdj",
+        "WinsAdj",
+        "LossesAdj",
+        "DrawsAdj",
+        "PointsForAdj",
+        "PointsAgainstAdj",
+        "AttendanceAdj",
+        "ExpAdj",
+        "Notes",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "PlayerAssessments",
+      "postgres_table": "player_assessments",
+      "columns": [
+        "AssessmentID",
+        "MemberID",
+        "AssessmentDate",
+        "Attack",
+        "Defense",
+        "Placement",
+        "Consistency",
+        "Footwork",
+        "TacticalAwareness",
+        "AssessorID",
+        "Notes",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "PlayerGoals",
+      "postgres_table": "player_goals",
+      "columns": [
+        "GoalID",
+        "MemberID",
+        "Title",
+        "Metric",
+        "TargetValue",
+        "CurrentValue",
+        "StartDate",
+        "DueDate",
+        "Status",
+        "CreatedAt",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "PlayerPresence",
+      "postgres_table": "player_presence",
+      "columns": [
+        "UserID",
+        "PlayerName",
+        "SessionRefHash",
+        "Status",
+        "LastHeartbeat",
+        "LastSeen",
+        "DeviceType",
+        "UpdatedAt"
+      ]
+    },
+    {
+      "sheet_name": "Sessions",
+      "postgres_table": "sessions",
+      "columns": [
+        "SessionID",
+        "Date",
+        "StartTime",
+        "EndTime",
+        "DurationHours",
+        "Venue",
+        "Address",
+        "PIC",
+        "Sponsor",
+        "SponsorID",
+        "SponsorExpenseID",
+        "SponsorNotes",
+        "TransferBankAccountID",
+        "CourtCount",
+        "CourtPrice",
+        "ShuttleQty",
+        "ShuttlePieceQty",
+        "ShuttlePrice",
+        "ShuttleType",
+        "ShuttlePcsPerSlop",
+        "ShuttleSlopPrice",
+        "ShuttleSlopQty",
+        "AdminFee",
+        "VenueID",
+        "ShuttleID",
+        "Capacity",
+        "Status",
+        "Notes",
+        "CreatedAt",
+        "CompletedAt"
+      ]
+    },
+    {
+      "sheet_name": "Settings",
+      "postgres_table": "settings",
+      "columns": [
+        "Key",
+        "Value"
+      ]
+    },
+    {
+      "sheet_name": "ShuttleCatalog",
+      "postgres_table": "shuttle_catalog",
+      "columns": [
+        "ShuttleID",
+        "ShuttleType",
+        "PcsPerSlop",
+        "PricePerSlop",
+        "Active",
+        "Notes"
+      ]
+    },
+    {
+      "sheet_name": "SystemErrors",
+      "postgres_table": "system_errors",
+      "columns": [
+        "ErrorID",
+        "DateTime",
+        "Stage",
+        "Message",
+        "Stack",
+        "Build",
+        "Source",
+        "UserID",
+        "Page",
+        "UserAgent"
+      ]
+    },
+    {
+      "sheet_name": "TrainingLogs",
+      "postgres_table": "training_logs",
+      "columns": [
+        "TrainingID",
+        "MemberID",
+        "TrainingDate",
+        "Drill",
+        "DurationMinutes",
+        "FocusSkill",
+        "ResultNotes",
+        "RatingBefore",
+        "RatingAfter",
+        "CreatedAt"
+      ]
+    },
+    {
+      "sheet_name": "Venues",
+      "postgres_table": "venues",
+      "columns": [
+        "VenueID",
+        "VenueName",
+        "Address",
+        "CourtPricePerHour",
+        "Active",
+        "Notes"
+      ]
+    },
+    {
+      "sheet_name": "WalletLedger",
+      "postgres_table": "wallet_ledger",
+      "columns": [
+        "LedgerID",
+        "DateTime",
+        "MemberID",
+        "MemberName",
+        "EntryType",
+        "Amount",
+        "Category",
+        "Reference",
+        "Notes",
+        "CreatedBy",
+        "SessionID",
+        "RelatedPaymentID",
+        "IdempotencyKey"
+      ]
+    }
+  ]
+}

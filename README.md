@@ -1,11 +1,11 @@
 # BADMINWOY — v26.52.3
 
-**Community & Navigation Refinement**  
+**Community & Navigation Refinement — GitHub Database Foundation**  
 Build signature: `26.52.3_COMMUNITY_NAV-01`
 
 BADMINWOY is a badminton club management application built with Google Apps Script, Google Sheets, Google Drive, and an HTML/CSS/JavaScript frontend.
 
-This repository package contains the source files and release documentation for **v26.52.3**, based on the v26.52.2 Premium Motion System release.
+This repository package contains the unchanged BADMINWOY application source **v26.52.3** plus a Supabase/PostgreSQL database schema foundation. The schema package is not a new application runtime build and does not connect the app to Supabase yet.
 
 ## What's included in v26.52.3
 
@@ -20,6 +20,12 @@ This repository package contains the source files and release documentation for 
 - Retains the Diagnostics/Merchandise hardening from v26.52.1 and motion improvements from v26.52.2.
 
 See [CHANGELOG.md](CHANGELOG.md), [BUILD_REPORT.json](BUILD_REPORT.json), and [QA_REPORT.md](QA_REPORT.md) for implementation and verification details.
+
+## Database foundation (new)
+
+The `database/` and `supabase/migrations/` folders contain a schema-only PostgreSQL setup for 57 tables identified in `Code.gs`. The source app still runs on Google Apps Script + Google Sheets. Supabase is a separate database host; GitHub stores the schema files but is not a database server.
+
+Start with [DATABASE_SETUP.md](DATABASE_SETUP.md), review [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), then run `database/schema.sql` in a Supabase SQL Editor. Do not switch the app or migrate production data until the backend adapter, authentication, RLS policies, data migration, and regression tests are implemented.
 
 ## Repository structure
 
@@ -37,6 +43,16 @@ See [CHANGELOG.md](CHANGELOG.md), [BUILD_REPORT.json](BUILD_REPORT.json), and [Q
 ├── DEPLOYMENT.md
 ├── SECURITY.md
 ├── ROLLBACK.md
+├── DATABASE_SETUP.md
+├── DATABASE_SCHEMA.md
+├── DATABASE_BUILD_REPORT.json
+├── REPOSITORY_SHA256SUMS.txt
+├── database/
+│   ├── schema.sql
+│   └── verify_schema.sql
+├── supabase/
+│   └── migrations/
+│       └── 20261203173700_initial_badminwoy_schema.sql
 ├── SHA256SUMS.txt
 ├── GITHUB_SHA256SUMS.txt
 ├── .gitignore
